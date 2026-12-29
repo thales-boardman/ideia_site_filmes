@@ -1,0 +1,83 @@
+:root {
+  font-family: 'DM Sans', 'Segoe UI', sans-serif;
+  color: #e7dfd1;
+  background: #171511;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+
+  --color-bg: #0a0808;
+  --color-bg-soft: #140e10;
+  --color-surface: #1b1113;
+  --color-surface-light: #25181b;
+  --color-cream: #f1e6d2;
+  --color-muted: #b7a591;
+  --color-dim: #8b7a6d;
+  --color-gold: #c9a24a;
+  --color-gold-light: #e8cf92;
+  --color-wine: #5b0f1c;
+  --color-wine-light: #8a1b2c;
+  --color-accent: #c94b4b;
+  --color-line: rgba(214, 181, 120, 0.22);
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'DM Sans', 'Segoe UI', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--color-bg);
+}
+
+body,
+button,
+input,
+select {
+  font-family: var(--font-body);
+}
+
+button,
+input,
+select {
+  color: inherit;
+}
+
+button,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+}
+
+img {
+  max-width: 100%;
+}
+
+::selection {
+  color: var(--color-bg);
+  background: var(--color-gold-light);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold-light);
+  outline-offset: 3px;
+}
+
+#root {
+  min-height: 100vh;
+}
