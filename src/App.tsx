@@ -12,6 +12,7 @@ interface Film {
   color: string
   label: string
   rewatched: number
+  anoAssistido?: number
 }
 
 interface FilmForm {
@@ -23,6 +24,7 @@ interface FilmForm {
   cover: string
   label: string
   rewatched: string
+  anoAssistido?: number
 }
 
 interface Perfil {
@@ -134,6 +136,40 @@ const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', 
   const assistindo = films.filter(f => f.label === 'Assistindo' || f.label === 'Reassistindo')
   const desejos = films.filter(f => f.label === 'Quero assistir')
   const filmesParaSortear = desejos
+
+  const anos = ANO_ATUAL
+  const mesesNomes = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
+  let diasAssistidos = 0
+  let diasNaoAssistidos = 0
+  let maxStreak = 0
+  let streak = 0
+  const mesFilmes = Array(12).fill(0)
+  for (let m = 0; m < 12; m++) {
+    const daysInMonth = new Date(anos, m + 1, 0).getDate()
+    for (let d = 1; d <= daysInMonth; d++) {
+      const date = `${anos}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+      const entry = diary[date]
+      const n = (entry && typeof entry === 'object' ? entry.filmes : entry) ?? 0
+      if (n > 0) {
+        diasAssistidos++
+        mesFilmes[m] += n
+        streak++
+        if (streak > maxStreak) maxStreak = streak
+      } else {
+        diasNaoAssistidos++
+        streak = 0
+      }
+    }
+  }
+  const maxMes = Math.max(...mesFilmes)
+  const minMes = Math.min(...mesFilmes)
+  const diarioStats = {
+    diasAssistidos,
+    diasNaoAssistidos,
+    maxStreak,
+    mesMais: mesesNomes[mesFilmes.indexOf(maxMes)],
+    mesMenos: mesesNomes[mesFilmes.indexOf(minMes)]
+  }
   const sortFilms = (list: Film[]) => {
     const arr = [...list]
     if (sort === 'az') return arr.sort((a, b) => a.title.localeCompare(b.title))
@@ -372,10 +408,11 @@ ctx.shadowBlur = 0
       cover: form.cover,
       label: form.label,
       color: '#4b4b4b',
-      rewatched: Number(form.rewatched) || 0
+      rewatched: Number(form.rewatched) || 0,
+      anoAssistido: form.anoAssistido
     }])
     setShowForm(false)
-    setForm({ title:'', director:'', runtime:'', genre:'Drama', rating:'', cover:'', label:'Quero assistir', rewatched:'0' })
+    setForm({ title:'', director:'', runtime:'', genre:'Drama', rating:'', cover:'', label:'Quero assistir', rewatched:'0', anoAssistido: undefined })
   }
 
   const adicionarFilmeLista = (listaId: string, filmeId: string) => {
@@ -644,9 +681,9 @@ ctx.shadowBlur = 0
               <div className="result-actions">
                 <button className="btn" onClick={() => setSelected(spinResult)}>Ver ficha</button>
                 <button className="btn" onClick={spin}>Sortear novamente</button>
-              </div>
-            </div>
-          )}
+          </div>
+        </div>
+      )})()
           {confetti && <div className="confetti-canvas"><canvas className="confetti" ref={confCanvasRef} /></div>}
           <p className="quote">“Quando a indecisão falar mais alto, deixe o acaso escolher o próximo filme.”</p>
         </div>
@@ -747,6 +784,8 @@ ctx.shadowBlur = 0
                 <input placeholder="Pôster (URL)" value={form.cover} onChange={e => setForm({ ...form, cover: e.target.value })} />
                 <label>Reassistido (vezes)</label>
                 <input placeholder="0" type="number" value={form.rewatched} onChange={e => setForm({ ...form, rewatched: e.target.value })} />
+                <label>Ano assistido</label>
+                <input placeholder="2026" type="number" min="1900" max="2100" value={form.anoAssistido ?? ''} onChange={e => setForm({ ...form, anoAssistido: e.target.value ? Number(e.target.value) : undefined })} />
                 <button className="btn" onClick={handleSaveFilm}>Salvar</button>
               </>
             )}
@@ -777,6 +816,8 @@ ctx.shadowBlur = 0
             <input placeholder="Pôster (URL)" value={editFilm.cover} onChange={e => setEditFilm({ ...editFilm, cover: e.target.value })} />
             <label>Reassistido (vezes)</label>
             <input placeholder="0" type="number" value={String(editFilm.rewatched)} onChange={e => setEditFilm({ ...editFilm, rewatched: Number(e.target.value) || 0 })} />
+            <label>Ano assistido</label>
+            <input placeholder="2026" type="number" min="1900" max="2100" value={String(editFilm.anoAssistido ?? '')} onChange={e => setEditFilm({ ...editFilm, anoAssistido: e.target.value ? Number(e.target.value) : undefined })} />
             <button className="btn" onClick={() => {
               setFilms(prev => prev.map(f => f.id === editFilm.id ? editFilm : f))
               setEditFilm(null)
@@ -919,6 +960,13 @@ ctx.shadowBlur = 0
           <h2>Calendário {ANO_ATUAL}</h2>
           <p className="muted">Clique em um dia para registrar quantos filmes assistiu.</p>
           <p className="diario-total">Filmes assistidos em {ANO_ATUAL}: <strong>{Object.values(diary).reduce((s, v) => s + v.filmes, 0)}</strong> · Tempo total: <strong>{formatarMinutos(Object.values(diary).reduce((s, v) => s + v.minutos, 0))}</strong></p>
+          <div className="diario-stats">
+            <div className="stat"><span className="num">{diarioStats.diasAssistidos}</span><span className="lbl">dias assistidos</span></div>
+            <div className="stat"><span className="num">{diarioStats.diasNaoAssistidos}</span><span className="lbl">dias não assistidos</span></div>
+            <div className="stat"><span className="num">{diarioStats.maxStreak}</span><span className="lbl">dias consecutivos</span></div>
+            <div className="stat"><span className="num">{diarioStats.mesMais}</span><span className="lbl">mês mais assistido</span></div>
+            <div className="stat"><span className="num">{diarioStats.mesMenos}</span><span className="lbl">mês menos assistido</span></div>
+          </div>
           <div className="calendar">
             {Array.from({ length: 12 }).map((_, m) => {
               const days = new Date(ANO_ATUAL, m + 1, 0).getDate()
@@ -1050,8 +1098,12 @@ ctx.shadowBlur = 0
             </div>
             <div className="profile-stats">
               <div className="profile-stat">
-                <span className="profile-stat-num">{formatarMinutos(minutosAssistidos)}</span>
-                <span className="profile-stat-lbl">minutos assistidos</span>
+                <span className="profile-stat-num">{assistidos.length}</span>
+                <span className="profile-stat-lbl">filmes assistidos</span>
+              </div>
+              <div className="profile-stat">
+                <span className="profile-stat-num">{films.filter(f => f.label === 'Assistido' && f.anoAssistido === 2027).length}</span>
+                <span className="profile-stat-lbl">assistidos em 2027</span>
               </div>
               <div className="profile-stat">
                 <span className="profile-stat-num">{films.length}</span>
