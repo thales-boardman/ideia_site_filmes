@@ -819,6 +819,7 @@
 }
 
 .profile-avatar {
+  position: relative;
   width: 112px;
   height: 112px;
   margin: 0 auto 1rem;
@@ -1577,7 +1578,31 @@
   .roleta-cover {
     height: 108px;
   }
-  .modal-backdrop {
+.profile-foto-btn {
+  position: absolute;
+  bottom: 0.4rem;
+  right: 0.4rem;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--color-gold-light);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.18s;
+}
+
+.profile-foto-btn:hover {
+  background: rgba(201, 162, 74, 0.7);
+}
+
+.profile-foto-btn input {
+  display: none;
+}
+
+.modal-backdrop {
     padding: 1rem;
   }
   .modal {
