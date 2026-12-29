@@ -915,6 +915,7 @@ ctx.shadowBlur = 0
         <div className="diario">
           <h2>Calendário {ANO_ATUAL}</h2>
           <p className="muted">Clique em um dia para registrar quantos filmes assistiu.</p>
+          <p className="diario-total">Filmes assistidos em {ANO_ATUAL}: <strong>{Object.values(diary).reduce((s, v) => s + v, 0)}</strong></p>
           <div className="calendar">
             {Array.from({ length: 12 }).map((_, m) => {
               const days = new Date(ANO_ATUAL, m + 1, 0).getDate()
