@@ -64,7 +64,7 @@ const storage = {
 const formatarMinutos = (minutos: number) => {
   const horas = Math.floor(minutos / 60)
   const restante = minutos % 60
-  return horas > 0 ? `${horas}h${restante ? ` ${restante}min` : ''}` : `${restante}min`
+  return horas > 0 ? `${horas}h${restante ? ` ${restante} min` : ''}` : `${restante} min`
 }
 
 export default function App() {
@@ -421,9 +421,9 @@ ctx.shadowBlur = 0
         {(view === 'Início') && (
           <>
             <div className="stats-row">
-              <div className="stat"><span className="num">{formatarMinutos(minutosAssistidos)}</span><span className="lbl">assistidos</span></div>
-              <div className="stat"><span className="num">{formatarMinutos(minutosOutros)}</span><span className="lbl">não assistidos</span></div>
-              <div className="stat"><span className="num">{formatarMinutos(minutosTotais)}</span><span className="lbl">na coleção</span></div>
+              <div className="stat"><span className="num">{formatarMinutos(minutosAssistidos)}</span><span className="lbl">minutos assistidos</span></div>
+              <div className="stat"><span className="num">{formatarMinutos(minutosOutros)}</span><span className="lbl">minutos não assistidos</span></div>
+              <div className="stat"><span className="num">{formatarMinutos(minutosTotais)}</span><span className="lbl">minutos na coleção</span></div>
               <div className="stat"><span className="num">{assistidos.length}</span><span className="lbl">filmes assistidos</span></div>
               <div className="stat"><span className="num">{films.length - assistidos.length}</span><span className="lbl">filmes não assistidos</span></div>
             </div>

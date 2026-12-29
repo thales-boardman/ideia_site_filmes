@@ -69,12 +69,15 @@
 }
 
 .stat .num {
+  display: block;
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--color-gold);
 }
 
 .stat .lbl {
+  display: block;
+  margin-top: 0.25rem;
   font-size: 0.8rem;
   color: var(--color-muted);
 }
