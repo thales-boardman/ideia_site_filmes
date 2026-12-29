@@ -823,11 +823,11 @@
 
 .profile-avatar {
   position: relative;
-  width: 112px;
-  height: 112px;
+  width: 180px;
+  height: 180px;
   margin: 0 auto 1rem;
   overflow: hidden;
-  border: 2px solid var(--color-gold);
+  border: 3px solid var(--color-gold);
   border-radius: 50%;
 }
 
@@ -995,13 +995,6 @@
   margin: 0;
   font-size: 0.6rem;
   color: var(--color-muted);
-}
-
-.profile-avatar {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  object-fit: cover;
 }
 
 .detail-page {
