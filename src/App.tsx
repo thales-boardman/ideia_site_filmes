@@ -85,7 +85,10 @@ export default function App() {
   const [spinTransition, setSpinTransition] = useState('none')
   const [showForm, setShowForm] = useState(false)
   const [editFilm, setEditFilm] = useState<Film | null>(null)
-  const [diary, setDiary] = useState<Record<string, number>>({})
+  const [diary, setDiary] = useState<Record<string, { filmes: number; minutos: number }>>({})
+  const [diaryEdit, setDiaryEdit] = useState<string | null>(null)
+  const [diaryFilmes, setDiaryFilmes] = useState('0')
+  const [diaryMinutos, setDiaryMinutos] = useState('0')
   const [listas, setListas] = useState<{ id: string; nome: string; filmes: string[] }[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(storage.listas) || '[]')
@@ -915,7 +918,7 @@ ctx.shadowBlur = 0
         <div className="diario">
           <h2>Calendário {ANO_ATUAL}</h2>
           <p className="muted">Clique em um dia para registrar quantos filmes assistiu.</p>
-          <p className="diario-total">Filmes assistidos em {ANO_ATUAL}: <strong>{Object.values(diary).reduce((s, v) => s + v, 0)}</strong></p>
+          <p className="diario-total">Filmes assistidos em {ANO_ATUAL}: <strong>{Object.values(diary).reduce((s, v) => s + v.filmes, 0)}</strong> · Tempo total: <strong>{formatarMinutos(Object.values(diary).reduce((s, v) => s + v.minutos, 0))}</strong></p>
           <div className="calendar">
             {Array.from({ length: 12 }).map((_, m) => {
               const days = new Date(ANO_ATUAL, m + 1, 0).getDate()
@@ -928,30 +931,35 @@ ctx.shadowBlur = 0
                     {Array.from({ length: first }).map((_, i) => <span key={`e${i}`} className="empty" />)}
                     {Array.from({ length: days }).map((_, i) => {
                       const date = `${ANO_ATUAL}-${String(m + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`
-                      const n = diary[date]
+                      const entry = diary[date]
+                      const n = entry?.filmes ?? 0
+                      const mins = entry?.minutos ?? 0
                       const diaObj = new Date(date)
                       const hoje = new Date()
                       hoje.setHours(0, 0, 0, 0)
                       const passou = diaObj < hoje
                       let classe = 'day '
-                      if (n == null || n === 0) {
+                      if (n === 0 && mins === 0) {
                         classe += passou ? 'missed' : 'read'
-                      } else if (n === 1) {
+                      } else if (n === 1 && mins === 0) {
                         classe += 'one'
-                      } else if (n === 2) {
+                      } else if (n === 2 && mins === 0) {
                         classe += 'two'
-                      } else {
+                      } else if (mins > 0 || n > 2) {
                         classe += 'many'
+                      } else {
+                        classe += 'read'
                       }
+                      const fmtMin = (t: number) => t >= 60 ? `${Math.floor(t / 60)}h${t % 60 ? ' ' + (t % 60) + 'min' : ''}` : `${t}min`
                       return (
-                        <button key={date} className={classe} title={`${n} filme${n !== 1 ? 's' : ''} assistido(s)`} onClick={() => {
-                          const resposta = prompt(`Quantos filmes assistiu em ${date}?`)
-                          if (resposta === null) return
-                          const v = Number(resposta)
-                          if (Number.isInteger(v) && v >= 0) setDiary(prev => ({ ...prev, [date]: v }))
+                        <button key={date} className={classe} title={`${n} filme${n !== 1 ? 's' : ''} • ${fmtMin(mins)}`} onClick={() => {
+                          setDiaryEdit(date)
+                          setDiaryFilmes(String(n))
+                          setDiaryMinutos(String(mins))
                         }}>
                           <span className="dn">{i + 1}</span>
                           {n ? <span className="pn">{n}</span> : null}
+                          {mins > 0 ? <span className="pt">{fmtMin(mins)}</span> : null}
                         </button>
                       )
                     })}
@@ -1062,6 +1070,26 @@ ctx.shadowBlur = 0
         <p>Entre imagens e memórias.</p>
         <p>Minha Cinepédia · Yasmin Rolim Duarte</p>
       </footer>
+
+      {diaryEdit && (
+        <div className="modal-backdrop" onClick={() => setDiaryEdit(null)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <button className="close" onClick={() => setDiaryEdit(null)}>×</button>
+            <h2>{diaryEdit}</h2>
+            <label className="perfil-form-label">Filmes assistidos</label>
+            <input type="number" min="0" value={diaryFilmes} onChange={e => setDiaryFilmes(e.target.value)} />
+            <label className="perfil-form-label">Tempo assistido (minutos)</label>
+            <input type="number" min="0" value={diaryMinutos} onChange={e => setDiaryMinutos(e.target.value)} />
+            <div className="modal-actions">
+              <button className="btn-outline" onClick={() => setDiaryEdit(null)}>Cancelar</button>
+              <button className="btn" onClick={() => {
+                setDiary(prev => ({ ...prev, [diaryEdit!]: { filmes: Math.max(0, Number(diaryFilmes) || 0), minutos: Math.max(0, Number(diaryMinutos) || 0) } }))
+                setDiaryEdit(null)
+              }}>Salvar</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {selected && (
         <div className="modal-backdrop" onClick={() => setSelected(null)}>
