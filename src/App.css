@@ -1205,7 +1205,7 @@
 
 .perfil-form textarea {
   grid-column: 1 / -1;
-  resize: vertical;
+  resize: none;
 }
 
 .perfil-form input:focus,
