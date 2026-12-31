@@ -123,6 +123,7 @@ export default function App() {
   const [diaryEdit, setDiaryEdit] = useState<string | null>(null)
   const [diaryFilmes, setDiaryFilmes] = useState('0')
   const [diaryMinutos, setDiaryMinutos] = useState('0')
+  const [timelineYear, setTimelineYear] = useState(ANO_ATUAL)
   const [listas, setListas] = useState<{ id: string; nome: string; filmes: string[] }[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(storage.listas) || '[]')
@@ -228,6 +229,23 @@ const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', 
   const anosDisponiveis = [...new Set([ANO_ATUAL, ...anosDoDiario])].sort((a, b) => b - a)
   const filmesAno = (ano: number) => Object.entries(diary).reduce((s, [date, v]) => new Date(date).getFullYear() === ano ? s + v.filmes : s, 0)
   const progressoMeta = Math.min((filmesAno(metaYear) / metaAnual) * 100, 100)
+  const anosDiario = [...new Set(Object.keys(diary).map(d => new Date(d).getFullYear()))].sort((a, b) => a - b)
+  const mesesDoAno = (ano: number) => {
+    const meses: Record<string, { date: string; filmes: number; minutos: number }[]> = {}
+    Object.entries(diary).forEach(([date, v]) => {
+      if (new Date(date).getFullYear() === ano && v.filmes > 0) {
+        const m = new Date(date).getMonth()
+        if (!meses[m]) meses[m] = []
+        meses[m].push({ date, filmes: v.filmes, minutos: v.minutos })
+      }
+    })
+    return Object.entries(meses)
+      .sort(([a], [b]) => Number(a) - Number(b))
+      .map(([m, entradas]) => [
+        ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][Number(m)] as string,
+        entradas.sort((x, y) => x.date.localeCompare(y.date))
+      ] as [string, { date: string; filmes: number; minutos: number }[]])
+  }
   const sortFilms = (list: Film[]) => {
     const arr = [...list]
     if (sort === 'az') return arr.sort((a, b) => a.title.localeCompare(b.title))
@@ -1492,6 +1510,42 @@ ctx.shadowBlur = 0
                   </div>
                   <div className="ingresso-acoes">
                     <button className="btn-ingresso" onClick={() => exportarIngresso(t.id)}>Exportar imagem</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {view === 'Linha do Tempo' && (
+        <div className="timeline">
+          <h2>Linha do Tempo Cinematográfica</h2>
+          <p className="muted">Todas as sessões do diário em ordem cronológica.</p>
+          <div className="timeline-toolbar">
+            <select value={timelineYear} onChange={e => setTimelineYear(Number(e.target.value))} className="timeline-year-select">
+              {anosDiario.map(a => <option key={a} value={a}>{a}</option>)}
+            </select>
+          </div>
+          {anosDiario.length === 0 ? (
+            <p className="muted">Nenhum registro no diário ainda.</p>
+          ) : (
+            <div className="timeline-anos">
+              {anosDiario.map(ano => (
+                <div key={ano} className={ano === timelineYear ? 'timeline-ano ativo' : 'timeline-ano'}>
+                  <h3>{ano}</h3>
+                  <div className="timeline-meses">
+                    {mesesDoAno(ano).map(([mes, entradas]) => (
+                      <div key={mes} className="timeline-mes">
+                        <h4>{mes}</h4>
+                        {entradas.map(e => (
+                          <div key={e.date} className="timeline-entrada">
+                            <span className="timeline-data">{e.date}</span>
+                            <span className="timeline-detalhe">{e.filmes} filme{e.filmes !== 1 ? 's' : ''} · {formatarMinutos(e.minutos)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
                   </div>
                 </div>
               ))}
