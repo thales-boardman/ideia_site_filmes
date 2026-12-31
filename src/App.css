@@ -2035,3 +2035,22 @@
 .conquista-preenchimento { height: 100%; background: var(--color-gold); border-radius: 4px; transition: width 0.5s ease; }
 .conquista-pct { font-size: 0.75rem; color: var(--color-gold-light); text-align: right; }
 
+
+
+/* Retrospectiva */
+.retrospectiva { max-width: 900px; margin: 0 auto; }
+.retro-toolbar { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.retro-year-select { padding: 0.5rem 0.9rem; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-cream); cursor: pointer; font-size: 0.9rem; }
+.retro-estats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.retro-stat { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 10px; padding: 1rem; text-align: center; }
+.retro-num { display: block; font-size: 1.5rem; font-weight: 700; color: var(--color-gold); }
+.retro-lbl { display: block; font-size: 0.75rem; color: var(--color-muted); margin-top: 0.25rem; }
+.retro-colagem { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 12px; padding: 1.5rem; }
+.retro-colagem h3 { color: var(--color-gold-light); font-size: 1.1rem; margin: 0 0 1rem; text-transform: uppercase; letter-spacing: 1px; }
+.retro-posteres { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.8rem; }
+.retro-poster { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+.retro-capa { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; border: 1px solid var(--color-line); background: #241414; }
+.retro-capa.ph { display: flex; align-items: center; justify-content: center; font-size: 0.7rem; }
+.retro-titulo { font-size: 0.75rem; color: var(--color-cream); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn-retro { background: transparent; color: #c9a24a; border: 1px solid #c9a24a; padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; font-size: 0.9rem; margin-top: 1rem; transition: all 0.2s; }
+.btn-retro:hover { background: #c9a24a; color: #140a0a; }

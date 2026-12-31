@@ -143,6 +143,7 @@ export default function App() {
   const [diaryFilmes, setDiaryFilmes] = useState('0')
   const [diaryMinutos, setDiaryMinutos] = useState('0')
   const [timelineYear, setTimelineYear] = useState(ANO_ATUAL)
+  const [retroYear, setRetroYear] = useState(ANO_ATUAL)
   const [listas, setListas] = useState<{ id: string; nome: string; filmes: string[] }[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(storage.listas) || '[]')
@@ -258,6 +259,8 @@ const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', 
   const anosDoDiario = [...new Set(Object.keys(diary).map(d => new Date(d).getFullYear()))]
   const anosDisponiveis = [...new Set([ANO_ATUAL, ...anosDoDiario])].sort((a, b) => b - a)
   const filmesAno = (ano: number) => Object.entries(diary).reduce((s, [date, v]) => new Date(date).getFullYear() === ano ? s + v.filmes : s, 0)
+  const minutosAno = (ano: number) => Object.entries(diary).reduce((s, [date, v]) => new Date(date).getFullYear() === ano ? s + v.minutos : s, 0)
+  const posteresAno = (ano: number) => films.filter(f => f.anoAssistido === ano && f.cover)
   const progressoMeta = Math.min((filmesAno(metaYear) / metaAnual) * 100, 100)
   const anosDiario = [...new Set(Object.keys(diary).map(d => new Date(d).getFullYear()))].sort((a, b) => a - b)
   const mesesDoAno = (ano: number) => {
@@ -529,6 +532,50 @@ ctx.shadowBlur = 0
     const a = document.createElement('a')
     a.href = url
     a.download = `ingresso-${t.date}.png`
+    a.click()
+  }
+
+  const exportarRetrospectiva = (ano: number) => {
+    const posters = posteresAno(ano)
+    const cols = 4
+    const cellW = 160
+    const cellH = 240
+    const rows = Math.ceil(posters.length / cols)
+    const canvas = document.createElement('canvas')
+    canvas.width = cols * cellW + 40
+    canvas.height = 200 + rows * cellH
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    ctx.fillStyle = '#140a0a'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.strokeStyle = '#c9a24a'
+    ctx.lineWidth = 4
+    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16)
+    ctx.fillStyle = '#c9a24a'
+    ctx.font = 'bold 24px serif'
+    ctx.fillText(`RETROSPECTIVA ${ano}`, 100, 50)
+    ctx.fillStyle = '#f0e6d2'
+    ctx.font = '14px serif'
+    ctx.fillText(`${filmesAno(ano)} filmes · ${formatarMinutos(minutosAno(ano))}`, 100, 80)
+    posters.forEach((f, i) => {
+      const x = 20 + (i % cols) * cellW
+      const y = 120 + Math.floor(i / cols) * cellH
+      ctx.fillStyle = '#241414'
+      ctx.fillRect(x, y, cellW - 10, cellH - 10)
+      if (f.cover) {
+        const img = new Image()
+        img.crossOrigin = 'anonymous'
+        img.onload = () => { ctx.drawImage(img, x + 5, y + 5, cellW - 20, cellH - 40) }
+        img.src = f.cover
+      }
+      ctx.fillStyle = '#f0e6d2'
+      ctx.font = 'bold 12px serif'
+      ctx.fillText(f.title.slice(0, 18), x + 5, y + cellH - 25)
+    })
+    const url = canvas.toDataURL('image/png')
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `retrospectiva-${ano}.png`
     a.click()
   }
 
@@ -1607,6 +1654,55 @@ ctx.shadowBlur = 0
             ))}
           </div>
           <p className="muted">{conquistas.filter(c => c.desbloqueada).length} de {conquistas.length} conquistas desbloqueadas.</p>
+        </div>
+      )}
+
+      {view === 'Retrospectiva' && (
+        <div className="retrospectiva">
+          <h2>Retrospectiva Cinematográfica</h2>
+          <p className="muted">Revise sua jornada ano a ano com estatísticas e colagem de pôsteres.</p>
+          <div className="retro-toolbar">
+            <select value={retroYear} onChange={e => setRetroYear(Number(e.target.value))} className="retro-year-select">
+              {anosDisponiveis.map(a => <option key={a} value={a}>{a}</option>)}
+            </select>
+          </div>
+          {anosDisponiveis.length === 0 ? (
+            <p className="muted">Nenhum registro para exibir.</p>
+          ) : (
+            <>
+              <div className="retro-estats">
+                <div className="retro-stat">
+                  <span className="retro-num">{filmesAno(retroYear)}</span>
+                  <span className="retro-lbl">filmes assistidos</span>
+                </div>
+                <div className="retro-stat">
+                  <span className="retro-num">{formatarMinutos(minutosAno(retroYear))}</span>
+                  <span className="retro-lbl">tempo total</span>
+                </div>
+                <div className="retro-stat">
+                  <span className="retro-num">{progressoMeta.toFixed(0)}%</span>
+                  <span className="retro-lbl">progresso da meta</span>
+                </div>
+                <div className="retro-stat">
+                  <span className="retro-num">{resenhas.filter(r => r.data.startsWith(String(retroYear))).length}</span>
+                  <span className="retro-lbl">resenhas escritas</span>
+                </div>
+              </div>
+              <div className="retro-colagem">
+                <h3>Colagem de Pôsteres — {retroYear}</h3>
+                <div className="retro-posteres">
+                  {posteresAno(retroYear).map(f => (
+                    <div key={f.id} className="retro-poster">
+                      {f.cover ? <img src={f.cover} alt={f.title} className="retro-capa" /> : <div className="retro-capa ph">Sem pôster</div>}
+                      <span className="retro-titulo">{f.title}</span>
+                    </div>
+                  ))}
+                  {posteresAno(retroYear).length === 0 && <p className="muted">Nenhum pôster neste ano.</p>}
+                </div>
+                <button className="btn-retro" onClick={() => exportarRetrospectiva(retroYear)}>Exportar retrospectiva como imagem</button>
+              </div>
+            </>
+          )}
         </div>
       )}
 
