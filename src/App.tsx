@@ -151,6 +151,7 @@ const [movieResults, setMovieResults] = useState<any[]>([])
 const [searching, setSearching] = useState(false)
 const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', genre:'Drama', rating:'', cover:'', label:'Quero assistir', rewatched:'0' })
   const [searchQuery, setSearchQuery] = useState('')
+  const [showSuggestions, setShowSuggestions] = useState(false)
   const [perfil, setPerfil] = useState<Perfil | null>(() => {
     try {
       return JSON.parse(localStorage.getItem(storage.perfil) || 'null')
@@ -222,6 +223,7 @@ const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', 
     f.director.toLowerCase().includes(searchQuery.toLowerCase()) ||
     f.genre.toLowerCase().includes(searchQuery.toLowerCase())
   )
+  const sortedFilms = filteredFilms.slice().sort((a, b) => a.title.localeCompare(b.title))
 
   useEffect(() => {
     localStorage.setItem(storage.films, JSON.stringify(films))
@@ -551,8 +553,20 @@ ctx.shadowBlur = 0
             <button key={n} className={view === n ? 'active' : ''} onClick={() => setView(n)}>{n}</button>
           ))}
         </nav>
-        <div className="search-bar">
-          <input type="text" placeholder="Pesquisar por título, diretor, gênero..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+        <div className="search-bar" onClick={() => setShowSuggestions(true)}>
+          <input type="text" placeholder="Pesquisar por título, diretor, gênero..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} onFocus={() => setShowSuggestions(true)} />
+          <div className="sugestoes" style={{ display: showSuggestions && searchQuery.trim() ? 'block' : 'none' }}>
+            {sortedFilms.slice(0, 6).map(f => (
+              <div key={f.id} className="sugestao-item" onClick={() => { setDetailFilm(f); setView('Detalhe'); setShowSuggestions(false); setSearchQuery(''); }}>
+                {f.cover ? <img src={f.cover} alt={f.title} className="sugestao-cover" /> : <div className="sugestao-cover ph">Sem pôster</div>}
+                <div className="sugestao-info">
+                  <div className="sugestao-titulo">{f.title}</div>
+                  <div className="sugestao-detalhe">{f.director} · {f.runtime} min</div>
+                </div>
+              </div>
+            ))}
+            {searchQuery.trim() && sortedFilms.slice(0, 6).length === 0 && <div className="sugestao-item" style={{ cursor: 'default', color: '#8a7a64' }}>Nenhum filme encontrado</div>}
+          </div>
         </div>
         <button className="btn admin-btn" onClick={() => isAdmin ? setIsAdmin(false) : setShowAdminLogin(true)}>{isAdmin ? 'Sair do admin' : 'Admin'}</button>
       </header>
