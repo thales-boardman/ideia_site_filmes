@@ -2017,3 +2017,21 @@
 .timeline-data { color: #c9a24a; font-size: 0.8rem; }
 .timeline-detalhe { color: #f0e6d2; font-size: 0.8rem; }
 
+
+
+/* Conquistas */
+.conquistas { max-width: 900px; margin: 0 auto; }
+.conquistas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+.conquista-card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 12px; padding: 1rem; display: flex; gap: 0.8rem; align-items: center; }
+.conquista-card.bloqueada { opacity: 0.55; filter: grayscale(0.6); }
+.conquista-medalha { font-size: 2rem; flex-shrink: 0; }
+.conquista-info { flex: 1; min-width: 0; }
+.conquista-titulo { font-weight: 700; color: var(--color-cream); font-size: 0.95rem; margin: 0 0 0.25rem; }
+.conquista-titulo.bloqueada { color: var(--color-muted); }
+.conquista-descricao { font-size: 0.8rem; color: var(--color-muted); margin: 0 0 0.5rem; line-height: 1.4; }
+.conquista-requisito { font-size: 0.7rem; color: var(--color-gold-light); margin-bottom: 0.5rem; }
+.conquista-progresso { display: flex; flex-direction: column; gap: 0.3rem; }
+.conquista-barra { height: 8px; background: #3a2a1a; border-radius: 4px; overflow: hidden; }
+.conquista-preenchimento { height: 100%; background: var(--color-gold); border-radius: 4px; transition: width 0.5s ease; }
+.conquista-pct { font-size: 0.75rem; color: var(--color-gold-light); text-align: right; }
+

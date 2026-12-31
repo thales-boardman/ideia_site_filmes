@@ -49,6 +49,25 @@ interface Ticket {
   memoria?: string
 }
 
+interface Conquista {
+  id: string
+  titulo: string
+  descricao: string
+  icone: string
+  requisito: number
+  tipo: 'filmes' | 'minutos' | 'dias' | 'resenhas' | 'favoritos'
+}
+
+const CONQUISTAS: Conquista[] = [
+  { id: 'primeiro', titulo: 'Primeira Sessão', descricao: 'Registre seu primeiro filme no diário.', icone: '🎟', requisito: 1, tipo: 'filmes' },
+  { id: 'maratona', titulo: 'Maratonista', descricao: 'Assista a 10 filmes no total.', icone: '🎬', requisito: 10, tipo: 'filmes' },
+  { id: 'cinefilo', titulo: 'Cinéfilo', descricao: 'Assista a 50 filmes no total.', icone: '🍿', requisito: 50, tipo: 'filmes' },
+  { id: 'minutos', titulo: 'Horas de Cinema', descricao: 'Acumule 100 horas assistidas.', icone: '⏱', requisito: 6000, tipo: 'minutos' },
+  { id: 'constante', titulo: 'Presença Constante', descricao: 'Registre assistência em 7 dias diferentes.', icone: '📅', requisito: 7, tipo: 'dias' },
+  { id: 'crítico', titulo: 'Crítico', descricao: 'Escreva 5 resenhas.', icone: '📝', requisito: 5, tipo: 'resenhas' },
+  { id: 'gosto', titulo: 'Lista de Gosto', descricao: 'Escolha 4 filmes favoritos.', icone: '★', requisito: 4, tipo: 'favoritos' }
+]
+
 interface Perfil {
   nome?: string
   apelido?: string
@@ -151,6 +170,17 @@ const [listaSearch, setListaSearch] = useState('')
   })
   const [favoritoSelecao, setFavoritoSelecao] = useState<number | null>(null)
   const [showFavoritoMenu, setShowFavoritoMenu] = useState(false)
+  const totalMinutos = films.reduce((s, f) => s + f.runtime, 0)
+  const totalDiasDiario = Object.keys(diary).length
+  const conquistas = CONQUISTAS.map(c => {
+    let atual = 0
+    if (c.tipo === 'filmes') atual = films.length
+    if (c.tipo === 'minutos') atual = totalMinutos
+    if (c.tipo === 'dias') atual = totalDiasDiario
+    if (c.tipo === 'resenhas') atual = resenhas.length
+    if (c.tipo === 'favoritos') atual = favoritos.length
+    return { ...c, atual, progresso: Math.min((atual / c.requisito) * 100, 100), desbloqueada: atual >= c.requisito }
+  })
   const [showReviewEditor, setShowReviewEditor] = useState(false)
   const [editingReviewId, setEditingReviewId] = useState<string | null>(null)
   const [reviewForm, setReviewForm] = useState<{ filmeId: string; titulo: string; texto: string; estrelas: number; spoiler: boolean }>({ filmeId: '', titulo: '', texto: '', estrelas: 0, spoiler: false })
@@ -1551,6 +1581,32 @@ ctx.shadowBlur = 0
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {view === 'Conquistas' && (
+        <div className="conquistas">
+          <h2>Conquistas</h2>
+          <p className="muted">Desbloqueie medalhas conforme sua jornada cinematográfica avança.</p>
+          <div className="conquistas-grid">
+            {conquistas.map(c => (
+              <div key={c.id} className={`conquista-card ${c.desbloqueada ? 'desbloqueada' : 'bloqueada'}`}>
+                <div className="conquista-medalha">{c.icone}</div>
+                <div className="conquista-info">
+                  <div className={`conquista-titulo ${c.desbloqueada ? '' : 'bloqueada'}`}>{c.titulo}</div>
+                  <div className="conquista-descricao">{c.descricao}</div>
+                  <div className="conquista-requisito">{c.atual} / {c.requisito}</div>
+                </div>
+                <div className="conquista-progresso">
+                  <div className="conquista-barra">
+                    <div className="conquista-preenchimento" style={{ width: `${c.progresso}%` }}></div>
+                  </div>
+                  <span className="conquista-pct">{c.progresso.toFixed(0)}%</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="muted">{conquistas.filter(c => c.desbloqueada).length} de {conquistas.length} conquistas desbloqueadas.</p>
         </div>
       )}
 
