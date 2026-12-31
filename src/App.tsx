@@ -13,6 +13,8 @@ interface Film {
   label: string
   rewatched: number
   anoAssistido?: number
+  streaming?: string
+  notasPessoais?: string
 }
 
 interface FilmForm {
@@ -25,6 +27,8 @@ interface FilmForm {
   label: string
   rewatched: string
   anoAssistido?: number
+  streaming?: string
+  notasPessoais?: string
 }
 
 interface Resenha {
@@ -97,6 +101,7 @@ export default function App() {
   const [showAdminLogin, setShowAdminLogin] = useState(false)
   const [adminPassword, setAdminPassword] = useState('')
   const [editFilm, setEditFilm] = useState<Film | null>(null)
+  const [editingDetail, setEditingDetail] = useState(false)
   const [diary, setDiary] = useState<Record<string, { filmes: number; minutos: number }>>({})
   const [diaryEdit, setDiaryEdit] = useState<string | null>(null)
   const [diaryFilmes, setDiaryFilmes] = useState('0')
@@ -151,7 +156,7 @@ const [listaSearch, setListaSearch] = useState('')
 const [movieSearch, setMovieSearch] = useState('')
 const [movieResults, setMovieResults] = useState<any[]>([])
 const [searching, setSearching] = useState(false)
-const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', genre:'Drama', rating:'', cover:'', label:'Quero assistir', rewatched:'0' })
+const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', genre:'Drama', rating:'', cover:'', label:'Quero assistir', rewatched:'0', streaming:'', notasPessoais:'' })
   const [searchQuery, setSearchQuery] = useState('')
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [perfil, setPerfil] = useState<Perfil | null>(() => {
@@ -449,10 +454,12 @@ ctx.shadowBlur = 0
       label: form.label,
       color: '#4b4b4b',
       rewatched: Number(form.rewatched) || 0,
-      anoAssistido: form.anoAssistido
+      anoAssistido: form.anoAssistido,
+      streaming: form.streaming || '',
+      notasPessoais: form.notasPessoais || ''
     }])
     setShowForm(false)
-    setForm({ title:'', director:'', runtime:'', genre:'Drama', rating:'', cover:'', label:'Quero assistir', rewatched:'0', anoAssistido: undefined })
+    setForm({ title:'', director:'', runtime:'', genre:'Drama', rating:'', cover:'', label:'Quero assistir', rewatched:'0', anoAssistido: undefined, streaming:'', notasPessoais:'' })
   }
 
   const adicionarFilmeLista = (listaId: string, filmeId: string) => {
@@ -732,15 +739,103 @@ ctx.shadowBlur = 0
       {view === 'Detalhe' && detailFilm && (
         <div className="detail-page">
           <div className="detail-card">
-<div className="detail-cover-wrap">
-{detailFilm.cover ? <img src={detailFilm.cover} alt={detailFilm.title} className="detail-cover" /> : <div className="detail-cover ph">Sem pôster</div>}
+            <div className="detail-cover-wrap">
+              {detailFilm.cover ? <img src={detailFilm.cover} alt={detailFilm.title} className="detail-cover" /> : <div className="detail-cover ph">Sem pôster</div>}
             </div>
-            <h2 className="detail-title">{detailFilm.title}</h2>
-            <p className="detail-author">dir. {detailFilm.director}</p>
-            <p className="detail-genre">{detailFilm.genre}</p>
-            <p className="detail-pages">{detailFilm.runtime} min</p>
-            <p className="detail-rating">{'★'.repeat(detailFilm.rating) + '☆'.repeat(5 - detailFilm.rating)} ({detailFilm.rating}/5)</p>
-            <p className="detail-label">{detailFilm.label}</p>
+            <div className="detail-secoes">
+              <section className="detail-sec-geral">
+                <h3>Informações Gerais</h3>
+                <div className="detalhe-grid">
+                  <div className="detalhe-item">
+                    <span className="detalhe-label">Título</span>
+                    <span className="detalhe-valor">{detailFilm.title}</span>
+                  </div>
+                  <div className="detalhe-item">
+                    <span className="detalhe-label">Diretor</span>
+                    <span className="detalhe-valor">{detailFilm.director}</span>
+                  </div>
+                  <div className="detalhe-item">
+                    <span className="detalhe-label">Gênero</span>
+                    <span className="detalhe-valor">{detailFilm.genre}</span>
+                  </div>
+                  <div className="detalhe-item">
+                    <span className="detalhe-label">Duração</span>
+                    <span className="detalhe-valor">{detailFilm.runtime} min</span>
+                  </div>
+                  <div className="detalhe-item">
+                    <span className="detalhe-label">Nota</span>
+                    <span className="detalhe-valor">{'★'.repeat(detailFilm.rating) + '☆'.repeat(5 - detailFilm.rating)} ({detailFilm.rating}/5)</span>
+                  </div>
+                  <div className="detalhe-item">
+                    <span className="detalhe-label">Status</span>
+                    <span className="detalhe-valor">{detailFilm.label}</span>
+                  </div>
+                  <div className="detalhe-item">
+                    <span className="detalhe-label">Streaming</span>
+                    <span className="detalhe-valor">{detailFilm.streaming || 'Não informado'}</span>
+                  </div>
+                </div>
+              </section>
+
+              <section className="detail-sec-pessoal">
+                <h3>Informações Pessoais</h3>
+                {editingDetail ? (
+                  <div className="detalhe-edit-form">
+                    <label>Status
+                      <select value={detailFilm.label} onChange={e => setDetailFilm({ ...detailFilm, label: e.target.value })}>
+                        <option>Assistido</option>
+                        <option>Assistindo</option>
+                        <option>Quero assistir</option>
+                        <option>Reassistindo</option>
+                        <option>Abandonado</option>
+                      </select>
+                    </label>
+                    <label>Streaming
+                      <input placeholder="ex: Netflix, Amazon Prime" value={detailFilm.streaming || ''} onChange={e => setDetailFilm({ ...detailFilm, streaming: e.target.value })} />
+                    </label>
+                    <label>Reassistido (vezes)
+                      <input type="number" value={detailFilm.rewatched} onChange={e => setDetailFilm({ ...detailFilm, rewatched: Number(e.target.value) || 0 })} />
+                    </label>
+                    <label>Ano assistido
+                      <input type="number" min="1900" max="2100" value={String(detailFilm.anoAssistido ?? '')} onChange={e => setDetailFilm({ ...detailFilm, anoAssistido: e.target.value ? Number(e.target.value) : undefined })} />
+                    </label>
+                    <label>Notas pessoais
+                      <textarea value={detailFilm.notasPessoais || ''} onChange={e => setDetailFilm({ ...detailFilm, notasPessoais: e.target.value })} rows={3} />
+                    </label>
+                    <div className="detalhe-edit-actions">
+                      <button className="btn" onClick={() => {
+                        setFilms(prev => prev.map(f => f.id === detailFilm.id ? detailFilm : f))
+                        setEditingDetail(false)
+                      }}>Salvar</button>
+                      <button className="btn-outline" onClick={() => setEditingDetail(false)}>Cancelar</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="detalhe-info-pessoal">
+                    <div className="detalhe-grid">
+                      <div className="detalhe-item">
+                        <span className="detalhe-label">Reassistido</span>
+                        <span className="detalhe-valor">{detailFilm.rewatched} vez{detailFilm.rewatched !== 1 ? 'es' : ''}</span>
+                      </div>
+                      <div className="detalhe-item">
+                        <span className="detalhe-label">Ano assistido</span>
+                        <span className="detalhe-valor">{detailFilm.anoAssistido || '—'}</span>
+                      </div>
+                      <div className="detalhe-item" style={{ gridColumn: '1 / -1' }}>
+                        <span className="detalhe-label">Notas pessoais</span>
+                        <span className="detalhe-valor">{detailFilm.notasPessoais || 'Sem notas.'}</span>
+                      </div>
+                    </div>
+                    {isAdmin && <button className="btn-editar-meta" onClick={() => setEditingDetail(true)}>Editar ficha</button>}
+                  </div>
+                )}
+              </section>
+            </div>
+            {isAdmin && (
+              <div className="detail-acoes">
+                <button className="btn-excluir" onClick={() => { if (confirm('Excluir este filme?')) { excluirFilme(detailFilm.id); setView('Categoria'); setDetailFilm(null) } }}>Excluir filme</button>
+              </div>
+            )}
           </div>
           <button className="btn-back" onClick={() => { setView('Categoria'); setDetailFilm(null) }}>← Voltar para a categoria</button>
         </div>
@@ -955,7 +1050,9 @@ ctx.shadowBlur = 0
                             rating: '',
                             cover: m.poster_path ? `https://image.tmdb.org/t/p/w500${m.poster_path}` : '',
                             label: 'Quero assistir',
-                            rewatched: '0'
+                            rewatched: '0',
+                            streaming: '',
+                            notasPessoais: ''
                           })
                         }
                         setAddMode('manual')
@@ -994,6 +1091,10 @@ ctx.shadowBlur = 0
                 <input placeholder="0" type="number" value={form.rewatched} onChange={e => setForm({ ...form, rewatched: e.target.value })} />
                 <label>Ano assistido</label>
                 <input placeholder="2026" type="number" min="1900" max="2100" value={form.anoAssistido ?? ''} onChange={e => setForm({ ...form, anoAssistido: e.target.value ? Number(e.target.value) : undefined })} />
+                <label>Streaming</label>
+                <input placeholder="ex: Netflix, Amazon Prime" value={form.streaming} onChange={e => setForm({ ...form, streaming: e.target.value })} />
+                <label>Notas pessoais</label>
+                <textarea value={form.notasPessoais} onChange={e => setForm({ ...form, notasPessoais: e.target.value })} rows={2} />
                 <button className="btn" onClick={handleSaveFilm}>Salvar</button>
               </>
             )}
@@ -1026,6 +1127,10 @@ ctx.shadowBlur = 0
             <input placeholder="0" type="number" value={String(editFilm.rewatched)} onChange={e => setEditFilm({ ...editFilm, rewatched: Number(e.target.value) || 0 })} />
             <label>Ano assistido</label>
             <input placeholder="2026" type="number" min="1900" max="2100" value={String(editFilm.anoAssistido ?? '')} onChange={e => setEditFilm({ ...editFilm, anoAssistido: e.target.value ? Number(e.target.value) : undefined })} />
+            <label>Streaming</label>
+            <input placeholder="ex: Netflix, Amazon Prime" value={editFilm.streaming || ''} onChange={e => setEditFilm({ ...editFilm, streaming: e.target.value })} />
+            <label>Notas pessoais</label>
+            <textarea value={editFilm.notasPessoais || ''} onChange={e => setEditFilm({ ...editFilm, notasPessoais: e.target.value })} rows={2} />
             <button className="btn" onClick={() => {
               setFilms(prev => prev.map(f => f.id === editFilm.id ? editFilm : f))
               setEditFilm(null)
