@@ -890,14 +890,14 @@ ctx.shadowBlur = 0
         <div className="listas">
           <h2>Listas Cinematográficas</h2>
           <p className="muted">Crie listas personalizadas de filmes.</p>
-          <div className="lista-form">
+          {isAdmin && <div className="lista-form">
             <input placeholder="Nome da lista" value={listaNome} onChange={e => setListaNome(e.target.value)} />
             <button className="btn" onClick={() => {
               if (!listaNome.trim()) return
               setListas(prev => [...prev, { id: String(Date.now()), nome: listaNome.trim(), filmes: [] }])
               setListaNome('')
             }}>Criar lista</button>
-          </div>
+          </div>}
           {listas.length === 0 && <p className="muted">Nenhuma lista criada ainda.</p>}
           {listas.map(l => {
             const filmesLista = films.filter(f => l.filmes.includes(f.id))
@@ -1015,11 +1015,7 @@ ctx.shadowBlur = 0
                       }
                       const fmtMin = (t: number) => t >= 60 ? `${Math.floor(t / 60)}h${t % 60 ? ' ' + (t % 60) + 'min' : ''}` : `${t}min`
                       return (
-                        <button key={date} className={classe} title={`${n} filme${n !== 1 ? 's' : ''} • ${fmtMin(mins)}`} onClick={() => {
-                          setDiaryEdit(date)
-                          setDiaryFilmes(String(n))
-                          setDiaryMinutos(String(mins))
-                        }}>
+                        <button key={date} className={classe} title={`${n} filme${n !== 1 ? 's' : ''} • ${fmtMin(mins)}`} onClick={() => { if (isAdmin) { setDiaryEdit(date); setDiaryFilmes(String(n)); setDiaryMinutos(String(mins)) } }}>
                           <span className="dn">{i + 1}</span>
                           {n ? <span className="pn">{n}</span> : null}
                           {mins > 0 ? <span className="pt">{fmtMin(mins)}</span> : null}
