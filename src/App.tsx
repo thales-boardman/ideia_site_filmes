@@ -483,7 +483,7 @@ ctx.shadowBlur = 0
                       <button className="btn-salvar-meta" onClick={() => setEditingMeta(false)}>Salvar</button>
                     </div>
                   ) : (
-                    <button className="btn-editar-meta" onClick={() => setEditingMeta(true)}>Editar meta</button>
+                    isAdmin && <button className="btn-editar-meta" onClick={() => setEditingMeta(true)}>Editar meta</button>
                   )}
                 </div>
                 <div className="meta-progress-wrap">
@@ -1055,7 +1055,7 @@ ctx.shadowBlur = 0
                 <h2 className="profile-name">{perfil?.nome || 'Yasmin Rolim Duarte'}</h2>
                 <p className="profile-apelido">« {perfil?.apelido || 'Yas'} »</p>
               </div>
-              <button className="btn-editar-perfil" onClick={() => {
+              {isAdmin && <button className="btn-editar-perfil" onClick={() => {
                 setPerfilForm({
                   nome: perfil?.nome || '',
                   apelido: perfil?.apelido || '',
@@ -1067,7 +1067,7 @@ ctx.shadowBlur = 0
                   bio: perfil?.bio || ''
                 })
                 setEditingPerfil(true)
-              }}>✎ Editar</button>
+               }}>✎ Editar</button>}
             </div>
             <div className="profile-meta">
               <div className="profile-item">
@@ -1168,7 +1168,7 @@ ctx.shadowBlur = 0
             <p className="stars">{'★'.repeat(selected.rating) + '☆'.repeat(5 - selected.rating)}</p>
             <p className="review">{selected.runtime} min · {selected.label}</p>
             <p className="review">Resenha pessoal: em breve.</p>
-            <button className="btn" onClick={() => { setEditFilm(selected); setSelected(null) }}>Editar</button>
+            {isAdmin && <button className="btn" onClick={() => { setEditFilm(selected); setSelected(null) }}>Editar</button>}
           </div>
         </div>
       )}
