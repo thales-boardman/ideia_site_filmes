@@ -85,6 +85,8 @@ export default function App() {
   })
   const [selected, setSelected] = useState<Film | null>(null)
   const [hovered, setHovered] = useState<Film | null>(null)
+  const [previewPos, setPreviewPos] = useState({ x: 0, y: 0 })
+  const [previewVisible, setPreviewVisible] = useState(false)
   const [detailFilm, setDetailFilm] = useState<Film | null>(null)
   const [spinResult, setSpinResult] = useState<Film | null>(null)
   const [spinning, setSpinning] = useState(false)
@@ -669,22 +671,18 @@ ctx.shadowBlur = 0
                         <div
                           key={f.id}
                           className="cover-card"
-                          onMouseEnter={() => setHovered(f)}
-                          onMouseLeave={() => setHovered(null)}
+                          onMouseEnter={() => { setHovered(f); setPreviewVisible(true) }}
+                          onMouseMove={e => setPreviewPos({ x: e.clientX, y: e.clientY })}
+                          onMouseLeave={() => { setHovered(null); setPreviewVisible(false) }}
                           onClick={() => { setDetailFilm(f); setView('Detalhe') }}
+                          onTouchStart={() => setHovered(f)}
+                          onTouchEnd={() => setHovered(null)}
                         >
                           {f.cover ? <img src={f.cover} alt={f.title} /> : <div className="cover-card-ph">Sem pôster</div>}
                           <div className="cover-info">
                             <strong>{f.title}</strong>
                             <span>{f.director}</span>
                           </div>
-                          {hovered?.id === f.id && (
-                            <div className="preview">
-{f.cover ? <img src={f.cover} alt={f.title} /> : <div className="cover-card-ph">Sem pôster</div>}
-                              <strong>{f.title}</strong>
-                              <span>{'★'.repeat(f.rating) + '☆'.repeat(5 - f.rating)}</span>
-                            </div>
-                          )}
                         </div>
                       ))}
                       {slice.length === 0 && <p className="muted cover-empty">Nenhum filme neste gênero.</p>}
@@ -764,7 +762,7 @@ ctx.shadowBlur = 0
             const r = obterResenha(f.id)
             return (
               <div key={f.id} className="resenha-row">
-                <div className="resenha-cover" onMouseEnter={() => setHovered(f)} onMouseLeave={() => setHovered(null)} onClick={() => setSelected(f)}>
+                <div className="resenha-cover" onMouseEnter={() => { setHovered(f); setPreviewVisible(true) }} onMouseMove={e => setPreviewPos({ x: e.clientX, y: e.clientY })} onMouseLeave={() => { setHovered(null); setPreviewVisible(false) }} onClick={() => setSelected(f)} onTouchStart={() => { setHovered(f); setPreviewVisible(true) }} onTouchEnd={() => { setHovered(null); setPreviewVisible(false) }}>
                   {f.cover ? <img src={f.cover} alt={f.title} /> : <div className="resenha-cover-ph">Sem pôster</div>}
                   <div className="stars">{'★'.repeat(f.rating) + '☆'.repeat(5 - f.rating)}</div>
                 </div>
@@ -1086,7 +1084,7 @@ ctx.shadowBlur = 0
               return (
                 <div key={id + idx} className="fav-card" draggable onDragStart={e => { e.dataTransfer.setData('text/fav', id); e.dataTransfer.effectAllowed = 'move' }} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); const drag = e.dataTransfer.getData('text/fav'); if (drag && drag !== id) movimentarFavorito(drag, id) }}>
                   <span className="fav-pos">{idx + 1}</span>
-                  <div className="fav-cover-wrap" onMouseEnter={() => setHovered(f)} onMouseLeave={() => setHovered(null)} onClick={() => setSelected(f)}>
+                  <div className="fav-cover-wrap" onMouseEnter={() => { setHovered(f); setPreviewVisible(true) }} onMouseMove={e => setPreviewPos({ x: e.clientX, y: e.clientY })} onMouseLeave={() => { setHovered(null); setPreviewVisible(false) }} onClick={() => setSelected(f)} onTouchStart={() => { setHovered(f); setPreviewVisible(true) }} onTouchEnd={() => { setHovered(null); setPreviewVisible(false) }}>
                     {f.cover ? <img src={f.cover} alt={f.title} /> : <div className="fav-cover-ph">Sem pôster</div>}
                     <div className="stars">{'★'.repeat(f.rating) + '☆'.repeat(5 - f.rating)}</div>
                   </div>
@@ -1397,6 +1395,22 @@ ctx.shadowBlur = 0
             <p className="review">Resenha pessoal: em breve.</p>
             {isAdmin && <button className="btn" onClick={() => { setEditFilm(selected); setSelected(null) }}>Editar</button>}
           </div>
+        </div>
+      )}
+
+      {hovered && (
+        <div
+          className={`preview-float ${previewVisible ? 'show' : ''}`}
+          style={{
+            left: Math.max(10, Math.min(window.innerWidth - 170, previewPos.x + 16)),
+            top: Math.max(10, Math.min(window.innerHeight - 240, previewPos.y + 16)),
+          }}
+        >
+          {hovered.cover ? <img src={hovered.cover} alt={hovered.title} /> : <div className="cover-card-ph">Sem pôster</div>}
+          <strong>{hovered.title}</strong>
+          <span>{hovered.director}</span>
+          <span>{hovered.runtime} min</span>
+          <span>{'★'.repeat(hovered.rating) + '☆'.repeat(5 - hovered.rating)}</span>
         </div>
       )}
     </div>
