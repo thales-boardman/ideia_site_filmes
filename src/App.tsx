@@ -557,12 +557,37 @@ ctx.shadowBlur = 0
         <p className="eyebrow">Cinefilia Pessoal</p>
         <h1>MINHA CINEPÉDIA</h1>
         <p className="owner">de <span className="hand">Yasmin Rolim Duarte</span></p>
-        <nav className="nav">
-          {['Início','Categoria','Resenhas','Roleta','Diário','Citações','Favoritos','Listas','Sobre mim'].map(n => (
-            <button key={n} className={view === n ? 'active' : ''} onClick={() => setView(n)}>{n}</button>
-          ))}
+        <nav className="menu">
+          <div className="menu-secao">
+            <span className="menu-rotulo">BIBLIOTECA</span>
+            <button key="Início" className={view === 'Início' ? 'ativo' : ''} onClick={() => setView('Início')}>Início</button>
+            <button key="Catálogo" className={view === 'Categoria' ? 'ativo' : ''} onClick={() => setView('Categoria')}>Catálogo</button>
+            <button key="Favoritos" className={view === 'Favoritos' ? 'ativo' : ''} onClick={() => setView('Favoritos')}>Minha Lista</button>
+          </div>
+          <div className="menu-secao">
+            <span className="menu-rotulo">DIÁRIO E MEMÓRIAS</span>
+            <button key="Diário" className={view === 'Diário' ? 'ativo' : ''} onClick={() => setView('Diário')}>Diário</button>
+            <button key="Linha do Tempo" className={view === 'Linha do Tempo' ? 'ativo' : ''} onClick={() => setView('Linha do Tempo')}>Linha do Tempo</button>
+            <button key="Memórias" className={view === 'Memórias' ? 'ativo' : ''} onClick={() => setView('Memórias')}>Memórias de Cinema</button>
+          </div>
+          <div className="menu-secao">
+            <span className="menu-rotulo">RESENHAS E CONQUISTAS</span>
+            <button key="Resenhas" className={view === 'Resenhas' ? 'ativo' : ''} onClick={() => setView('Resenhas')}>Resenhas</button>
+            <button key="Conquistas" className={view === 'Conquistas' ? 'ativo' : ''} onClick={() => setView('Conquistas')}>Conquistas</button>
+            <button key="Retrospectiva" className={view === 'Retrospectiva' ? 'ativo' : ''} onClick={() => setView('Retrospectiva')}>Retrospectiva</button>
+          </div>
+          <div className="menu-secao">
+            <span className="menu-rotulo">FERRAMENTAS</span>
+            <button key="Roleta" className={view === 'Roleta' ? 'ativo' : ''} onClick={() => setView('Roleta')}>Roleta</button>
+            <button key="Citações" className={view === 'Citações' ? 'ativo' : ''} onClick={() => setView('Citações')}>Citações</button>
+            <button key="Listas" className={view === 'Listas' ? 'ativo' : ''} onClick={() => setView('Listas')}>Listas</button>
+          </div>
+          <div className="menu-secao">
+            <span className="menu-rotulo">PERFIL</span>
+            <button key="Sobre mim" className={view === 'Sobre mim' ? 'ativo' : ''} onClick={() => setView('Sobre mim')}>Sobre mim</button>
+          </div>
         </nav>
-        <div className="search-bar" onClick={() => setShowSuggestions(true)}>
+        <div className="busca-global" onClick={() => setShowSuggestions(true)}>
           <input type="text" placeholder="Pesquisar por título, diretor, gênero..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} onFocus={() => setShowSuggestions(true)} />
           <div className="sugestoes" style={{ display: showSuggestions && searchQuery.trim() ? 'block' : 'none' }}>
             {sortedFilms.slice(0, 6).map(f => (
