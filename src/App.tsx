@@ -41,43 +41,16 @@ interface Resenha {
   spoiler: boolean
 }
 
-interface Ticket {
-  id: string
-  date: string
-  filmes: number
-  minutos: number
-  memoria?: string
-}
-
 interface Memoria {
   id: string
-  filmeId: string | null
+  filmeId?: string
   titulo: string
   texto: string
   sentimento: string
   foto?: string
-  privada: boolean
   data: string
+  privada: boolean
 }
-
-interface Conquista {
-  id: string
-  titulo: string
-  descricao: string
-  icone: string
-  requisito: number
-  tipo: 'filmes' | 'minutos' | 'dias' | 'resenhas' | 'favoritos'
-}
-
-const CONQUISTAS: Conquista[] = [
-  { id: 'primeiro', titulo: 'Primeira Sessão', descricao: 'Registre seu primeiro filme no diário.', icone: '🎟', requisito: 1, tipo: 'filmes' },
-  { id: 'maratona', titulo: 'Maratonista', descricao: 'Assista a 10 filmes no total.', icone: '🎬', requisito: 10, tipo: 'filmes' },
-  { id: 'cinefilo', titulo: 'Cinéfilo', descricao: 'Assista a 50 filmes no total.', icone: '🍿', requisito: 50, tipo: 'filmes' },
-  { id: 'minutos', titulo: 'Horas de Cinema', descricao: 'Acumule 100 horas assistidas.', icone: '⏱', requisito: 6000, tipo: 'minutos' },
-  { id: 'constante', titulo: 'Presença Constante', descricao: 'Registre assistência em 7 dias diferentes.', icone: '📅', requisito: 7, tipo: 'dias' },
-  { id: 'crítico', titulo: 'Crítico', descricao: 'Escreva 5 resenhas.', icone: '📝', requisito: 5, tipo: 'resenhas' },
-  { id: 'gosto', titulo: 'Lista de Gosto', descricao: 'Escolha 4 filmes favoritos.', icone: '★', requisito: 4, tipo: 'favoritos' }
-]
 
 interface Perfil {
   nome?: string
@@ -142,20 +115,9 @@ export default function App() {
   const [editFilm, setEditFilm] = useState<Film | null>(null)
   const [editingDetail, setEditingDetail] = useState(false)
   const [diary, setDiary] = useState<Record<string, { filmes: number; minutos: number }>>({})
-  const ingressos: Ticket[] = Object.entries(diary)
-    .filter(([, v]) => v.filmes > 0)
-    .map(([date, v]) => ({
-      id: `ing-${date}`,
-      date,
-      filmes: v.filmes,
-      minutos: v.minutos
-    }))
-    .sort((a, b) => b.date.localeCompare(a.date))
   const [diaryEdit, setDiaryEdit] = useState<string | null>(null)
   const [diaryFilmes, setDiaryFilmes] = useState('0')
   const [diaryMinutos, setDiaryMinutos] = useState('0')
-  const [timelineYear, setTimelineYear] = useState(ANO_ATUAL)
-  const [retroYear, setRetroYear] = useState(ANO_ATUAL)
   const [listas, setListas] = useState<{ id: string; nome: string; filmes: string[] }[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(storage.listas) || '[]')
@@ -181,6 +143,8 @@ const [listaSearch, setListaSearch] = useState('')
       return []
     }
   })
+  const [favoritoSelecao, setFavoritoSelecao] = useState<number | null>(null)
+  const [showFavoritoMenu, setShowFavoritoMenu] = useState(false)
   const [memorias, setMemorias] = useState<Memoria[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(storage.memorias) || '[]')
@@ -188,22 +152,9 @@ const [listaSearch, setListaSearch] = useState('')
       return []
     }
   })
-  const [memoriaEdit, setMemoriaEdit] = useState<Memoria | null>(null)
   const [showMemoriaForm, setShowMemoriaForm] = useState(false)
-  const [memoriaForm, setMemoriaForm] = useState<Memoria>({ id: '', filmeId: null, titulo: '', texto: '', sentimento: '', privada: true, data: new Date().toISOString() })
-  const [favoritoSelecao, setFavoritoSelecao] = useState<number | null>(null)
-  const [showFavoritoMenu, setShowFavoritoMenu] = useState(false)
-  const totalMinutos = films.reduce((s, f) => s + f.runtime, 0)
-  const totalDiasDiario = Object.keys(diary).length
-  const conquistas = CONQUISTAS.map(c => {
-    let atual = 0
-    if (c.tipo === 'filmes') atual = films.length
-    if (c.tipo === 'minutos') atual = totalMinutos
-    if (c.tipo === 'dias') atual = totalDiasDiario
-    if (c.tipo === 'resenhas') atual = resenhas.length
-    if (c.tipo === 'favoritos') atual = favoritos.length
-    return { ...c, atual, progresso: Math.min((atual / c.requisito) * 100, 100), desbloqueada: atual >= c.requisito }
-  })
+  const [memoriaForm, setMemoriaForm] = useState<{ filmeId: string; titulo: string; texto: string; sentimento: string; foto: string; privada: boolean }>({ filmeId: '', titulo: '', texto: '', sentimento: '', foto: '', privada: false })
+  const [editingMemoriaId, setEditingMemoriaId] = useState<string | null>(null)
   const [showReviewEditor, setShowReviewEditor] = useState(false)
   const [editingReviewId, setEditingReviewId] = useState<string | null>(null)
   const [reviewForm, setReviewForm] = useState<{ filmeId: string; titulo: string; texto: string; estrelas: number; spoiler: boolean }>({ filmeId: '', titulo: '', texto: '', estrelas: 0, spoiler: false })
@@ -281,26 +232,7 @@ const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', 
   const anosDoDiario = [...new Set(Object.keys(diary).map(d => new Date(d).getFullYear()))]
   const anosDisponiveis = [...new Set([ANO_ATUAL, ...anosDoDiario])].sort((a, b) => b - a)
   const filmesAno = (ano: number) => Object.entries(diary).reduce((s, [date, v]) => new Date(date).getFullYear() === ano ? s + v.filmes : s, 0)
-  const minutosAno = (ano: number) => Object.entries(diary).reduce((s, [date, v]) => new Date(date).getFullYear() === ano ? s + v.minutos : s, 0)
-  const posteresAno = (ano: number) => films.filter(f => f.anoAssistido === ano && f.cover)
   const progressoMeta = Math.min((filmesAno(metaYear) / metaAnual) * 100, 100)
-  const anosDiario = [...new Set(Object.keys(diary).map(d => new Date(d).getFullYear()))].sort((a, b) => a - b)
-  const mesesDoAno = (ano: number) => {
-    const meses: Record<string, { date: string; filmes: number; minutos: number }[]> = {}
-    Object.entries(diary).forEach(([date, v]) => {
-      if (new Date(date).getFullYear() === ano && v.filmes > 0) {
-        const m = new Date(date).getMonth()
-        if (!meses[m]) meses[m] = []
-        meses[m].push({ date, filmes: v.filmes, minutos: v.minutos })
-      }
-    })
-    return Object.entries(meses)
-      .sort(([a], [b]) => Number(a) - Number(b))
-      .map(([m, entradas]) => [
-        ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][Number(m)] as string,
-        entradas.sort((x, y) => x.date.localeCompare(y.date))
-      ] as [string, { date: string; filmes: number; minutos: number }[]])
-  }
   const sortFilms = (list: Film[]) => {
     const arr = [...list]
     if (sort === 'az') return arr.sort((a, b) => a.title.localeCompare(b.title))
@@ -512,98 +444,6 @@ ctx.shadowBlur = 0
     URL.revokeObjectURL(url)
   }
 
-  const exportarIngresso = (id: string) => {
-    const t = ingressos.find(x => x.id === id)
-    if (!t) return
-    const canvas = document.createElement('canvas')
-    canvas.width = 400
-    canvas.height = 260
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    // fundo escuro (preto/vinho)
-    ctx.fillStyle = '#140a0a'
-    ctx.fillRect(0, 0, 400, 260)
-    // borda dourada
-    ctx.strokeStyle = '#c9a24a'
-    ctx.lineWidth = 4
-    ctx.strokeRect(8, 8, 384, 244)
-    // cabeçalho
-    ctx.fillStyle = '#c9a24a'
-    ctx.font = 'bold 18px serif'
-    ctx.fillText('MINHA CINEPÉDIA', 110, 40)
-    ctx.fillStyle = '#8b1a1a'
-    ctx.font = '14px serif'
-    ctx.fillText(`INGRESSO #${t.id.slice(-4)}`, 20, 70)
-    ctx.fillText(`Data: ${t.date}`, 220, 70)
-    // separador
-    ctx.strokeStyle = '#c9a24a'
-    ctx.beginPath()
-    ctx.moveTo(20, 85)
-    ctx.lineTo(380, 85)
-    ctx.stroke()
-    // corpo
-    ctx.fillStyle = '#f0e6d2'
-    ctx.font = '16px serif'
-    ctx.fillText('Sessão de Cinema', 20, 115)
-    ctx.fillStyle = '#b5a894'
-    ctx.font = '13px serif'
-    ctx.fillText(`${t.filmes} filme${t.filmes !== 1 ? 's' : ''} · ${formatarMinutos(t.minutos)}`, 20, 135)
-    ctx.fillText(`Sessão: ${t.date}`, 20, 155)
-    // rodapé
-    ctx.fillStyle = '#8b1a1a'
-    ctx.font = 'italic 12px serif'
-    ctx.fillText('Minha Cinepédia — Entre filmes e memórias', 80, 240)
-    const url = canvas.toDataURL('image/png')
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `ingresso-${t.date}.png`
-    a.click()
-  }
-
-  const exportarRetrospectiva = (ano: number) => {
-    const posters = posteresAno(ano)
-    const cols = 4
-    const cellW = 160
-    const cellH = 240
-    const rows = Math.ceil(posters.length / cols)
-    const canvas = document.createElement('canvas')
-    canvas.width = cols * cellW + 40
-    canvas.height = 200 + rows * cellH
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    ctx.fillStyle = '#140a0a'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.strokeStyle = '#c9a24a'
-    ctx.lineWidth = 4
-    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16)
-    ctx.fillStyle = '#c9a24a'
-    ctx.font = 'bold 24px serif'
-    ctx.fillText(`RETROSPECTIVA ${ano}`, 100, 50)
-    ctx.fillStyle = '#f0e6d2'
-    ctx.font = '14px serif'
-    ctx.fillText(`${filmesAno(ano)} filmes · ${formatarMinutos(minutosAno(ano))}`, 100, 80)
-    posters.forEach((f, i) => {
-      const x = 20 + (i % cols) * cellW
-      const y = 120 + Math.floor(i / cols) * cellH
-      ctx.fillStyle = '#241414'
-      ctx.fillRect(x, y, cellW - 10, cellH - 10)
-      if (f.cover) {
-        const img = new Image()
-        img.crossOrigin = 'anonymous'
-        img.onload = () => { ctx.drawImage(img, x + 5, y + 5, cellW - 20, cellH - 40) }
-        img.src = f.cover
-      }
-      ctx.fillStyle = '#f0e6d2'
-      ctx.font = 'bold 12px serif'
-      ctx.fillText(f.title.slice(0, 18), x + 5, y + cellH - 25)
-    })
-    const url = canvas.toDataURL('image/png')
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `retrospectiva-${ano}.png`
-    a.click()
-  }
-
   const importarFilmes = () => {
     const input = document.createElement('input')
     input.type = 'file'
@@ -690,22 +530,6 @@ ctx.shadowBlur = 0
     setResenhas(prev => prev.filter(r => r.id !== id))
   }
 
-  const salvarMemoria = () => {
-    const m = { ...memoriaForm, id: memoriaForm.id || String(Date.now()) }
-    if (!memoriaEdit) {
-      setMemorias(prev => [...prev, m])
-    } else {
-      setMemorias(prev => prev.map(x => x.id === memoriaEdit.id ? m : x))
-    }
-    setMemoriaEdit(null)
-    setShowMemoriaForm(false)
-  }
-
-  const excluirMemoria = (id: string) => {
-    if (!confirm('Tem certeza que deseja excluir esta memória?')) return
-    setMemorias(prev => prev.filter(m => m.id !== id))
-  }
-
   const movimentarFavorito = (dragId: string, dropId: string) => {
     setFavoritos(prev => {
       const from = prev.indexOf(dragId)
@@ -752,44 +576,64 @@ ctx.shadowBlur = 0
     ? films.find(f => f.title.toLowerCase() === tituloFavorito.toLowerCase()) || null
     : films.find(f => f.title === FILME_PADRAO) || films[0] || null
 
+  const salvarMemoria = () => {
+    const { filmeId, titulo, texto, sentimento, foto, privada } = memoriaForm
+    if (!titulo.trim() || !texto.trim() || !sentimento.trim()) return
+    const now = new Date().toISOString()
+    if (editingMemoriaId) {
+      setMemorias(prev => prev.map(m => m.id === editingMemoriaId ? { ...m, filmeId: filmeId || undefined, titulo, texto, sentimento, foto: foto || undefined, privada } : m))
+      setEditingMemoriaId(null)
+    } else {
+      setMemorias(prev => [...prev, { id: String(Date.now()), filmeId: filmeId || undefined, titulo, texto, sentimento, foto: foto || undefined, data: now, privada }])
+    }
+    setMemoriaForm({ filmeId: '', titulo: '', texto: '', sentimento: '', foto: '', privada: false })
+    setShowMemoriaForm(false)
+  }
+
+  const excluirMemoria = (id: string) => {
+    if (!confirm('Tem certeza que deseja excluir esta memória?')) return
+    setMemorias(prev => prev.filter(m => m.id !== id))
+  }
+
   return (
     <div className="app">
       <header className="hero">
         <p className="eyebrow">Cinefilia Pessoal</p>
         <h1>MINHA CINEPÉDIA</h1>
         <p className="owner">de <span className="hand">Yasmin Rolim Duarte</span></p>
-        <nav className="menu">
-          <div className="menu-secao">
-            <span className="menu-rotulo">BIBLIOTECA</span>
-            <button key="Início" className={view === 'Início' ? 'ativo' : ''} onClick={() => setView('Início')}>Início</button>
-            <button key="Catálogo" className={view === 'Categoria' ? 'ativo' : ''} onClick={() => setView('Categoria')}>Catálogo</button>
-            <button key="Favoritos" className={view === 'Favoritos' ? 'ativo' : ''} onClick={() => setView('Favoritos')}>Minha Lista</button>
+        <nav className="nav">
+          <div className="nav-secao">
+            <span className="nav-titulo-secao">Biblioteca</span>
+            {['Início','Categoria'].map(n => (
+              <button key={n} className={view === n ? 'active' : ''} onClick={() => setView(n)}>{n}</button>
+            ))}
           </div>
-          <div className="menu-secao">
-            <span className="menu-rotulo">DIÁRIO E MEMÓRIAS</span>
-            <button key="Diário" className={view === 'Diário' ? 'ativo' : ''} onClick={() => setView('Diário')}>Diário</button>
-            <button key="Linha do Tempo" className={view === 'Linha do Tempo' ? 'ativo' : ''} onClick={() => setView('Linha do Tempo')}>Linha do Tempo</button>
-            <button key="Ingressos" className={view === 'Ingressos' ? 'ativo' : ''} onClick={() => setView('Ingressos')}>Ingressos</button>
-            <button key="Memórias" className={view === 'Memórias' ? 'ativo' : ''} onClick={() => setView('Memórias')}>Memórias de Cinema</button>
+          <div className="nav-secao">
+            <span className="nav-titulo-secao">Revisões</span>
+            {['Resenhas','Citações','Memórias'].map(n => (
+              <button key={n} className={view === n ? 'active' : ''} onClick={() => setView(n)}>{n}</button>
+            ))}
           </div>
-          <div className="menu-secao">
-            <span className="menu-rotulo">RESENHAS E CONQUISTAS</span>
-            <button key="Resenhas" className={view === 'Resenhas' ? 'ativo' : ''} onClick={() => setView('Resenhas')}>Resenhas</button>
-            <button key="Conquistas" className={view === 'Conquistas' ? 'ativo' : ''} onClick={() => setView('Conquistas')}>Conquistas</button>
-            <button key="Retrospectiva" className={view === 'Retrospectiva' ? 'ativo' : ''} onClick={() => setView('Retrospectiva')}>Retrospectiva</button>
+          <div className="nav-secao">
+            <span className="nav-titulo-secao">Organização</span>
+            {['Favoritos','Listas'].map(n => (
+              <button key={n} className={view === n ? 'active' : ''} onClick={() => setView(n)}>{n}</button>
+            ))}
           </div>
-          <div className="menu-secao">
-            <span className="menu-rotulo">FERRAMENTAS</span>
-            <button key="Roleta" className={view === 'Roleta' ? 'ativo' : ''} onClick={() => setView('Roleta')}>Roleta</button>
-            <button key="Citações" className={view === 'Citações' ? 'ativo' : ''} onClick={() => setView('Citações')}>Citações</button>
-            <button key="Listas" className={view === 'Listas' ? 'ativo' : ''} onClick={() => setView('Listas')}>Listas</button>
+          <div className="nav-secao">
+            <span className="nav-titulo-secao">Registro</span>
+            {['Diário','Roleta'].map(n => (
+              <button key={n} className={view === n ? 'active' : ''} onClick={() => setView(n)}>{n}</button>
+            ))}
           </div>
-          <div className="menu-secao">
-            <span className="menu-rotulo">PERFIL</span>
-            <button key="Sobre mim" className={view === 'Sobre mim' ? 'ativo' : ''} onClick={() => setView('Sobre mim')}>Sobre mim</button>
+          <div className="nav-secao">
+            <span className="nav-titulo-secao">Perfil</span>
+            {['Sobre mim'].map(n => (
+              <button key={n} className={view === n ? 'active' : ''} onClick={() => setView(n)}>{n}</button>
+            ))}
           </div>
         </nav>
-        <div className="busca-global" onClick={() => setShowSuggestions(true)}>
+        <div className="search-bar" onClick={() => setShowSuggestions(true)}>
           <input type="text" placeholder="Pesquisar por título, diretor, gênero..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} onFocus={() => setShowSuggestions(true)} />
           <div className="sugestoes" style={{ display: showSuggestions && searchQuery.trim() ? 'block' : 'none' }}>
             {sortedFilms.slice(0, 6).map(f => (
@@ -1594,221 +1438,60 @@ ctx.shadowBlur = 0
         </div>
       )}
 
-      {view === 'Ingressos' && (
-        <div className="ingressos">
-          <h2>Ingressos</h2>
-          <p className="muted">Cada sessão registrada no diário gera um ingresso personalizado.</p>
-          {ingressos.length === 0 ? (
-            <p className="muted">Nenhum ingresso ainda. Registre sessões no Diário para gerar ingressos.</p>
-          ) : (
-            <div className="ingresso-grid">
-              {ingressos.map(t => (
-                <div key={t.id} className="ingresso-card">
-                  <div className="ingresso-stub">
-                    <div className="ingresso-top">
-                      <span className="ingresso-codigo">ING #{t.id.slice(-4)}</span>
-                      <span className="ingresso-data">{t.date}</span>
-                    </div>
-                    <div className="ingresso-corpo">
-                      <div className="ingresso-filme">
-                        <div className="ingresso-capa ph">🎬</div>
-                        <div className="ingresso-info">
-                          <div className="ingresso-titulo">Sessão de Cinema</div>
-                          <div className="ingresso-diretor">Diário · {t.date}</div>
-                          <div className="ingresso-detalhe">{t.filmes} filme{t.filmes !== 1 ? 's' : ''} · {formatarMinutos(t.minutos)}</div>
-                        </div>
-                      </div>
-                      <div className="ingresso-linha"></div>
-                      <div className="ingresso-assento">
-                        <span className="ingresso-label">Sessão</span>
-                        <span className="ingresso-valor">{t.date}</span>
-                      </div>
-                    </div>
-                    <div className="ingresso-barra"></div>
-                  </div>
-                  <div className="ingresso-acoes">
-                    <button className="btn-ingresso" onClick={() => exportarIngresso(t.id)}>Exportar imagem</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {view === 'Linha do Tempo' && (
-        <div className="timeline">
-          <h2>Linha do Tempo Cinematográfica</h2>
-          <p className="muted">Todas as sessões do diário em ordem cronológica.</p>
-          <div className="timeline-toolbar">
-            <select value={timelineYear} onChange={e => setTimelineYear(Number(e.target.value))} className="timeline-year-select">
-              {anosDiario.map(a => <option key={a} value={a}>{a}</option>)}
-            </select>
-          </div>
-          {anosDiario.length === 0 ? (
-            <p className="muted">Nenhum registro no diário ainda.</p>
-          ) : (
-            <div className="timeline-anos">
-              {anosDiario.map(ano => (
-                <div key={ano} className={ano === timelineYear ? 'timeline-ano ativo' : 'timeline-ano'}>
-                  <h3>{ano}</h3>
-                  <div className="timeline-meses">
-                    {mesesDoAno(ano).map(([mes, entradas]) => (
-                      <div key={mes} className="timeline-mes">
-                        <h4>{mes}</h4>
-                        {entradas.map(e => (
-                          <div key={e.date} className="timeline-entrada">
-                            <span className="timeline-data">{e.date}</span>
-                            <span className="timeline-detalhe">{e.filmes} filme{e.filmes !== 1 ? 's' : ''} · {formatarMinutos(e.minutos)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {view === 'Conquistas' && (
-        <div className="conquistas">
-          <h2>Conquistas</h2>
-          <p className="muted">Desbloqueie medalhas conforme sua jornada cinematográfica avança.</p>
-          <div className="conquistas-grid">
-            {conquistas.map(c => (
-              <div key={c.id} className={`conquista-card ${c.desbloqueada ? 'desbloqueada' : 'bloqueada'}`}>
-                <div className="conquista-medalha">{c.icone}</div>
-                <div className="conquista-info">
-                  <div className={`conquista-titulo ${c.desbloqueada ? '' : 'bloqueada'}`}>{c.titulo}</div>
-                  <div className="conquista-descricao">{c.descricao}</div>
-                  <div className="conquista-requisito">{c.atual} / {c.requisito}</div>
-                </div>
-                <div className="conquista-progresso">
-                  <div className="conquista-barra">
-                    <div className="conquista-preenchimento" style={{ width: `${c.progresso}%` }}></div>
-                  </div>
-                  <span className="conquista-pct">{c.progresso.toFixed(0)}%</span>
-                </div>
-              </div>
-            ))}
-          </div>
-          <p className="muted">{conquistas.filter(c => c.desbloqueada).length} de {conquistas.length} conquistas desbloqueadas.</p>
-        </div>
-      )}
-
-      {view === 'Retrospectiva' && (
-        <div className="retrospectiva">
-          <h2>Retrospectiva Cinematográfica</h2>
-          <p className="muted">Revise sua jornada ano a ano com estatísticas e colagem de pôsteres.</p>
-          <div className="retro-toolbar">
-            <select value={retroYear} onChange={e => setRetroYear(Number(e.target.value))} className="retro-year-select">
-              {anosDisponiveis.map(a => <option key={a} value={a}>{a}</option>)}
-            </select>
-          </div>
-          {anosDisponiveis.length === 0 ? (
-            <p className="muted">Nenhum registro para exibir.</p>
-          ) : (
-            <>
-              <div className="retro-estats">
-                <div className="retro-stat">
-                  <span className="retro-num">{filmesAno(retroYear)}</span>
-                  <span className="retro-lbl">filmes assistidos</span>
-                </div>
-                <div className="retro-stat">
-                  <span className="retro-num">{formatarMinutos(minutosAno(retroYear))}</span>
-                  <span className="retro-lbl">tempo total</span>
-                </div>
-                <div className="retro-stat">
-                  <span className="retro-num">{progressoMeta.toFixed(0)}%</span>
-                  <span className="retro-lbl">progresso da meta</span>
-                </div>
-                <div className="retro-stat">
-                  <span className="retro-num">{resenhas.filter(r => r.data.startsWith(String(retroYear))).length}</span>
-                  <span className="retro-lbl">resenhas escritas</span>
-                </div>
-              </div>
-              <div className="retro-colagem">
-                <h3>Colagem de Pôsteres — {retroYear}</h3>
-                <div className="retro-posteres">
-                  {posteresAno(retroYear).map(f => (
-                    <div key={f.id} className="retro-poster">
-                      {f.cover ? <img src={f.cover} alt={f.title} className="retro-capa" /> : <div className="retro-capa ph">Sem pôster</div>}
-                      <span className="retro-titulo">{f.title}</span>
-                    </div>
-                  ))}
-                  {posteresAno(retroYear).length === 0 && <p className="muted">Nenhum pôster neste ano.</p>}
-                </div>
-                <button className="btn-retro" onClick={() => exportarRetrospectiva(retroYear)}>Exportar retrospectiva como imagem</button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
       {view === 'Memórias' && (
         <div className="memorias">
           <h2>Memórias de Cinema</h2>
-          <p className="muted">Registre sentimentos, lembranças, fotografias e reflexões vinculadas a filmes.</p>
-          {isAdmin && (
-            <div className="memoria-toolbar">
-              <button className="btn" onClick={() => { setMemoriaEdit(null); setMemoriaForm({ id: '', filmeId: null, titulo: '', texto: '', sentimento: '', privada: true, data: new Date().toISOString() }); setShowMemoriaForm(true) }}>+ Nova memória</button>
-            </div>
-          )}
-          {memorias.length === 0 ? (
-            <p className="muted">Nenhuma memória registrada ainda.</p>
-          ) : (
-            <div className="memoria-grid">
-              {memorias.map(m => {
-                const f = films.find(x => x.id === m.filmeId)
-                return (
-                  <div key={m.id} className={`memoria-card ${m.privada ? 'privada' : ''}`}>
-                    <div className="memoria-header">
-                      <h3>{m.titulo || 'Sem título'}</h3>
-                      {m.privada && <span className="memoria-privada">Privada</span>}
-                      <span className="memoria-data">{new Date(m.data).toLocaleDateString('pt-BR')}</span>
-                    </div>
-                    {f && (
-                      <div className="memoria-filme">
-                        <div className="memoria-capa">{f.cover ? <img src={f.cover} alt={f.title} /> : <span className="ph">🎬</span>}</div>
-                        <span className="memoria-filme-titulo">{f.title}</span>
-                      </div>
-                    )}
-                    <div className="memoria-sentimento">{m.sentimento ? `Sentimento: ${m.sentimento}` : ''}</div>
-                    <div className="memoria-texto">{m.texto}</div>
-                    {m.foto && <img src={m.foto} className="memoria-foto" alt="Memória" />}
-                    {isAdmin && (
-                      <div className="memoria-acoes">
-                        <button className="btn-editar-meta" onClick={() => { setMemoriaEdit(m); setMemoriaForm({ ...m }); setShowMemoriaForm(true) }}>Editar</button>
-                        <button className="btn-excluir" onClick={() => excluirMemoria(m.id)}>Excluir</button>
-                      </div>
-                    )}
+          <p className="muted">Guarde sentimentos, lembranças, fotografias e reflexões ligadas a cada filme.</p>
+          <div className="memorias-toolbar">
+            {isAdmin && <button className="btn" onClick={() => { setMemoriaForm({ filmeId: '', titulo: '', texto: '', sentimento: '', foto: '', privada: false }); setEditingMemoriaId(null); setShowMemoriaForm(true) }}>+ Nova memória</button>}
+            <label className="memorias-privado">
+              <input type="checkbox" checked={memoriaForm.privada} onChange={e => setMemoriaForm({ ...memoriaForm, privada: e.target.checked })} />
+              Manter privada
+            </label>
+          </div>
+          {memorias.length === 0 && <p className="muted">Nenhuma memória registrada ainda.</p>}
+          {memorias.map(m => {
+            const filme = m.filmeId ? films.find(f => f.id === m.filmeId) : null
+            return (
+              <div key={m.id} className="memoria-card">
+                <div className="memoria-header">
+                  <div className="memoria-titulo">{m.titulo}</div>
+                  {filme && <div className="memoria-filme">{filme.title}</div>}
+                  {m.privada && <span className="memoria-privado-tag">Privada</span>}
+                </div>
+                <div className="memoria-sentimento">{m.sentimento}</div>
+                <div className="memoria-texto">{m.texto}</div>
+                {m.foto && <img src={m.foto} alt="Memória" className="memoria-foto" />}
+                <div className="memoria-data">{new Date(m.data).toLocaleDateString('pt-BR')}</div>
+                {isAdmin && (
+                  <div className="memoria-acoes">
+                    <button className="btn-editar-meta" onClick={() => { setEditingMemoriaId(m.id); setMemoriaForm({ filmeId: m.filmeId || '', titulo: m.titulo, texto: m.texto, sentimento: m.sentimento, foto: m.foto || '', privada: m.privada }); setShowMemoriaForm(true) }}>Editar</button>
+                    <button className="btn-excluir" onClick={() => excluirMemoria(m.id)}>Excluir</button>
                   </div>
-                )
-              })}
-            </div>
-          )}
+                )}
+              </div>
+            )
+          })}
           {showMemoriaForm && (
             <div className="modal-backdrop" onClick={() => setShowMemoriaForm(false)}>
               <div className="modal" onClick={e => e.stopPropagation()}>
                 <button className="close" onClick={() => setShowMemoriaForm(false)}>×</button>
-                <h2>{memoriaEdit ? 'Editar memória' : 'Nova memória'}</h2>
+                <h2>{editingMemoriaId ? 'Editar memória' : 'Nova memória'}</h2>
                 <div className="memoria-form">
-                  <label>Título
-                    <input value={memoriaForm.titulo} onChange={e => setMemoriaForm({ ...memoriaForm, titulo: e.target.value })} />
-                  </label>
                   <label>Filme (opcional)
-                    <select value={memoriaForm.filmeId || ''} onChange={e => setMemoriaForm({ ...memoriaForm, filmeId: e.target.value || null })}>
+                    <select value={memoriaForm.filmeId} onChange={e => setMemoriaForm({ ...memoriaForm, filmeId: e.target.value })}>
                       <option value="">Sem filme vinculado</option>
                       {films.map(f => <option key={f.id} value={f.id}>{f.title}</option>)}
                     </select>
                   </label>
+                  <label>Título
+                    <input placeholder="Título da memória" value={memoriaForm.titulo} onChange={e => setMemoriaForm({ ...memoriaForm, titulo: e.target.value })} />
+                  </label>
                   <label>Sentimento
-                    <input value={memoriaForm.sentimento} placeholder="ex: alegria, nostalgia, melancolia" onChange={e => setMemoriaForm({ ...memoriaForm, sentimento: e.target.value })} />
+                    <input placeholder="ex: Nostalgia, alegria, melancolia" value={memoriaForm.sentimento} onChange={e => setMemoriaForm({ ...memoriaForm, sentimento: e.target.value })} />
                   </label>
                   <label>Texto / reflexão
-                    <textarea value={memoriaForm.texto} rows={4} onChange={e => setMemoriaForm({ ...memoriaForm, texto: e.target.value })} />
+                    <textarea value={memoriaForm.texto} onChange={e => setMemoriaForm({ ...memoriaForm, texto: e.target.value })} rows={3} />
                   </label>
                   <label>Foto da memória
                     <input type="file" accept="image/*" onChange={e => {
