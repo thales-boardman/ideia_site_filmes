@@ -1712,3 +1712,25 @@
 .editor-texto:empty:before { content: 'Escreva sua resenha...'; color: #8a7a64; }
 .checkbox-row { flex-direction: row !important; align-items: center; gap: 0.5rem !important; }
 .checkbox-row input { width: auto !important; color: #f0e6d2; }
+
+
+/* Favoritos 4 filmes - drag and drop */
+.fav-menu-backdrop { position: fixed; inset: 0; z-index: 50; }
+.fav-menu { position: fixed; top: 120px; left: 50%; transform: translateX(-50%); background: #241a10; border: 1px solid #3a2a1a; border-radius: 12px; padding: 1rem; z-index: 51; min-width: 280px; max-width: 90vw; max-height: 70vh; overflow-y: auto; }
+.fav-menu .muted { margin: 0 0 0.5rem; font-size: 0.9rem; }
+.fav-opcao { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.4rem; background: none; border: none; color: #f0e6d2; cursor: pointer; text-align: left; font-size: 0.95rem; }
+.fav-opcao img { width: 36px; height: 54px; object-fit: cover; border-radius: 4px; }
+.fav-opcao .ph { width: 36px; height: 54px; border-radius: 4px; background: #3a2a1a; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; }
+.fav-opcao-null { margin-top: 0.5rem; color: #e8b0b0; border-top: 1px solid #3a2a1a; padding-top: 0.5rem; }
+.fav-card { cursor: grab; position: relative; }
+.fav-card:active { cursor: grabbing; }
+.fav-pos { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.6); color: #f0d9a8; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; z-index: 2; }
+.fav-cover-wrap { cursor: pointer; position: relative; }
+.fav-acoes { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
+.fav-vazio { border: 2px dashed #4a3a24; background: transparent; color: #8a7a64; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.fav-vazio:hover { background: #241a10; }
+.fav-agregar { cursor: pointer; }
+.fav-agregar:hover { border-color: #b58b3a; }
+.fav-selecionar { margin-top: 2rem; }
+.fav-selecionar h4 { margin: 0 0 1rem; }
+

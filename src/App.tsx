@@ -65,6 +65,7 @@ const storage = {
   meta: 'yasmin-meta-filmes',
   perfil: 'yasmin-perfil-filmes',
   resenhas: 'yasmin-resenhas-filmes',
+  favoritos: 'yasmin-favoritos-filmes',
 }
 
 const formatarMinutos = (minutos: number) => {
@@ -115,6 +116,16 @@ const [listaSearch, setListaSearch] = useState('')
       return []
     }
   })
+  const [favoritos, setFavoritos] = useState<string[]>(() => {
+    try {
+      const data = JSON.parse(localStorage.getItem(storage.favoritos) || '[]')
+      return Array.isArray(data) ? data.slice(0, 4) : []
+    } catch {
+      return []
+    }
+  })
+  const [favoritoSelecao, setFavoritoSelecao] = useState<number | null>(null)
+  const [showFavoritoMenu, setShowFavoritoMenu] = useState(false)
   const [showReviewEditor, setShowReviewEditor] = useState(false)
   const [editingReviewId, setEditingReviewId] = useState<string | null>(null)
   const [reviewForm, setReviewForm] = useState<{ filmeId: string; titulo: string; texto: string; estrelas: number; spoiler: boolean }>({ filmeId: '', titulo: '', texto: '', estrelas: 0, spoiler: false })
@@ -224,6 +235,9 @@ const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', 
   useEffect(() => {
     localStorage.setItem(storage.perfil, JSON.stringify(perfil))
   }, [perfil])
+  useEffect(() => {
+    localStorage.setItem(storage.favoritos, JSON.stringify(favoritos))
+  }, [favoritos])
   useEffect(() => {
     if (confetti) {
       const t = setTimeout(() => setConfetti(false), 6000)
@@ -478,6 +492,47 @@ ctx.shadowBlur = 0
   const excluirResenha = (id: string) => {
     if (!confirm('Tem certeza que deseja excluir esta resenha?')) return
     setResenhas(prev => prev.filter(r => r.id !== id))
+  }
+
+  const movimentarFavorito = (dragId: string, dropId: string) => {
+    setFavoritos(prev => {
+      const from = prev.indexOf(dragId)
+      if (from === -1) return prev
+      const arr = [...prev]
+      arr.splice(from, 1)
+      const to = arr.indexOf(dropId)
+      arr.splice(to < 0 ? arr.length : to, 0, dragId)
+      return arr.slice(0, 4)
+    })
+  }
+
+  const adicionarFavorito = (filmeId: string) => {
+    if (favoritos.includes(filmeId)) return
+    if (favoritos.length >= 4) {
+      setFavoritoSelecao(null)
+      setShowFavoritoMenu(false)
+      return
+    }
+    setFavoritos(prev => [...prev, filmeId])
+    setShowFavoritoMenu(false)
+  }
+
+  const substituirFavorito = (pos: number, filmeId: string) => {
+    setFavoritos(prev => {
+      const arr = [...prev]
+      if (filmeId) {
+        if (arr.includes(filmeId)) {
+          arr.splice(arr.indexOf(filmeId), 1)
+          arr.splice(pos, 0, filmeId)
+        } else {
+          arr[pos] = filmeId
+        }
+      } else {
+        arr.splice(pos, 1)
+      }
+      return arr.slice(0, 4)
+    })
+    setShowFavoritoMenu(false)
   }
 
   const tituloFavorito = (perfil?.filmeFavorito || '').trim()
@@ -992,22 +1047,60 @@ ctx.shadowBlur = 0
       {view === 'Favoritos' && (
         <div className="favoritos">
           <h2>Quatro Favoritos</h2>
-          <p className="muted">Os filmes que representam meu gosto cinematográfico.</p>
-          <select value={sort} onChange={e => setSort(e.target.value)} className="sort-select">
-            <option value="az">A-Z</option>
-            <option value="za">Z-A</option>
-            <option value="recent">Mais recentes</option>
-            <option value="old">Mais antigos</option>
-            <option value="fav">Favoritos</option>
-          </select>
-          <div className="fav-grid">
-            {sortFilms(films.filter(f => f.rating === 5)).slice(0, 4).map(f => (
-              <div key={f.id} className="fav-card" onClick={() => setSelected(f)}>
-                {f.cover ? <img src={f.cover} alt={f.title} /> : <div className="fav-cover-ph">Sem pôster</div>}
-                <p>{f.director}</p>
+          <p className="muted">Selecione 4 filmes manualmente, reordene arrastando, substitua ou remova sem excluir da biblioteca.</p>
+          {showFavoritoMenu && (
+            <div className="fav-menu-backdrop" onClick={() => setShowFavoritoMenu(false)} />
+          )}
+          {favoritoSelecao !== null && showFavoritoMenu && (
+            <div className="fav-menu">
+              <p className="muted">Substituir o {favoritos[favoritoSelecao] ? films.find(x => x.id === favoritos[favoritoSelecao])?.title : ''} por:</p>
+              {sortFilms(films.filter(f => !favoritos.includes(f.id))).map(f => (
+                <button key={f.id} className="fav-opcao" onClick={() => substituirFavorito(favoritoSelecao, f.id)}>
+                  {f.cover ? <img src={f.cover} alt={f.title} /> : <span className="ph">Sem pôster</span>}
+                  <span>{f.title}</span>
+                </button>
+              ))}
+              <button className="fav-opcao fav-opcao-null" onClick={() => substituirFavorito(favoritoSelecao, '')}>
+                <span>Remover favorito</span>
+              </button>
+            </div>
+          )}
+          <div className="fav-grid" onDragOver={e => e.preventDefault()}>
+            {favoritos.map((id, idx) => {
+              const f = films.find(x => x.id === id)
+              if (!f) return null
+              return (
+                <div key={id + idx} className="fav-card" draggable onDragStart={e => { e.dataTransfer.setData('text/fav', id); e.dataTransfer.effectAllowed = 'move' }} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); const drag = e.dataTransfer.getData('text/fav'); if (drag && drag !== id) movimentarFavorito(drag, id) }}>
+                  <span className="fav-pos">{idx + 1}</span>
+                  <div className="fav-cover-wrap" onMouseEnter={() => setHovered(f)} onMouseLeave={() => setHovered(null)} onClick={() => setSelected(f)}>
+                    {f.cover ? <img src={f.cover} alt={f.title} /> : <div className="fav-cover-ph">Sem pôster</div>}
+                    <div className="stars">{'★'.repeat(f.rating) + '☆'.repeat(5 - f.rating)}</div>
+                  </div>
+                  <p>{f.title}</p>
+                  <div className="fav-acoes">
+                    <button className="btn-toggle" onClick={() => { setFavoritoSelecao(idx); setShowFavoritoMenu(true) }}>Substituir</button>
+                    <button className="btn-excluir" onClick={() => substituirFavorito(idx, '')}>Remover</button>
+                  </div>
+                </div>
+              )
+            })}
+            {favoritos.length < 4 && Array.from({ length: 4 - favoritos.length }).map((_, i) => (
+              <div key={`vazio-${i}`} className="fav-card fav-vazio" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); const drag = e.dataTransfer.getData('text/fav'); if (drag && !favoritos.includes(drag)) { setFavoritos(prev => [...prev, drag].slice(0, 4)) } }}>
+                + Adicionar favorito
               </div>
             ))}
-            {films.filter(f => f.rating === 5).length === 0 && <p className="muted">Nenhum favorito ainda (avaliação 5 estrelas).</p>}
+          </div>
+          {favoritos.length === 0 && <p className="muted">Nenhum favorito selecionado.</p>}
+          <div className="fav-selecionar">
+            <h4>Escolher filmes para favoritos</h4>
+            <div className="fav-grid">
+              {films.filter(f => !favoritos.includes(f.id)).slice(0, 12).map(f => (
+                <div key={f.id} className="fav-card fav-agregar" onClick={() => adicionarFavorito(f.id)}>
+                  {f.cover ? <img src={f.cover} alt={f.title} /> : <div className="fav-cover-ph">Sem pôster</div>}
+                  <p>{f.title}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
