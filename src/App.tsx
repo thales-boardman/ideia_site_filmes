@@ -41,14 +41,7 @@ interface Perfil {
 
 const GENRES = ['Ação','Comédia','Drama','Suspense','Terror','Fantasia','Ficção científica','Documentário','Anime','Clássicos','Romance','Outros']
 
-const initialFilms: Film[] = [
-  { id:'1', title:'Cidade de Deus', director:'Fernando Meirelles', genre:'Drama', runtime:130, rating:5, cover:'https://media.themoviedb.org/t/p/w500/k7eYdWvhYQyRQoU2TB2A2Xu2TfD.jpg', color:'#7a1f1f', label:'Assistido', rewatched:0 },
-  { id:'2', title:'Central do Brasil', director:'Walter Salles', genre:'Drama', runtime:110, rating:5, cover:'https://media.themoviedb.org/t/p/w500/zJvp7XjQ2LhPbDVYhFXyucs40vR.jpg', color:'#2f4858', label:'Assistido', rewatched:0 },
-  { id:'3', title:'Bacurau', director:'Kleber Mendonça Filho', genre:'Ficção científica', runtime:131, rating:4, cover:'https://media.themoviedb.org/t/p/w500/tBa4zMGzZUco26XT3WfZZCwQ76i.jpg', color:'#5b2a86', label:'Quero assistir', rewatched:0 },
-  { id:'4', title:'Interestelar', director:'Christopher Nolan', genre:'Ficção científica', runtime:169, rating:5, cover:'https://media.themoviedb.org/t/p/w500/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg', color:'#1f3a5f', label:'Assistindo', rewatched:0 },
-  { id:'5', title:'O Grande Hotel Budapeste', director:'Wes Anderson', genre:'Comédia', runtime:99, rating:4, cover:'https://media.themoviedb.org/t/p/w500/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg', color:'#7a4a2b', label:'Assistido', rewatched:0 },
-  { id:'6', title:'Aquarius', director:'Paulo Morelli', genre:'Drama', runtime:124, rating:5, cover:'https://media.themoviedb.org/t/p/w500/9hwkjmtl3HCXe7JW2BVSyjLXHCo.jpg', color:'#2f6b73', label:'Quero assistir', rewatched:0 }
-]
+const initialFilms: Film[] = []
 
 const COPIES = 6
 const ANO_ATUAL = new Date().getFullYear()
@@ -86,6 +79,9 @@ export default function App() {
   const [spinX, setSpinX] = useState(0)
   const [spinTransition, setSpinTransition] = useState('none')
   const [showForm, setShowForm] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [showAdminLogin, setShowAdminLogin] = useState(false)
+  const [adminPassword, setAdminPassword] = useState('')
   const [editFilm, setEditFilm] = useState<Film | null>(null)
   const [diary, setDiary] = useState<Record<string, { filmes: number; minutos: number }>>({})
   const [diaryEdit, setDiaryEdit] = useState<string | null>(null)
@@ -455,6 +451,7 @@ ctx.shadowBlur = 0
         <div className="search-bar">
           <input type="text" placeholder="Pesquisar por título, diretor, gênero..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
         </div>
+        <button className="btn admin-btn" onClick={() => isAdmin ? setIsAdmin(false) : setShowAdminLogin(true)}>{isAdmin ? 'Sair do admin' : 'Admin'}</button>
       </header>
 
       <main className="main">
@@ -468,11 +465,13 @@ ctx.shadowBlur = 0
               <div className="stat"><span className="num">{films.length - assistidos.length}</span><span className="lbl">filmes não assistidos</span></div>
             </div>
 
-            <div className="library-actions">
-              <button className="btn" onClick={() => setShowForm(true)}>+ Adicionar filme</button>
-              <button className="btn" onClick={exportarFilmes}>Exportar filmes</button>
-              <button className="btn" onClick={importarFilmes}>Importar filmes</button>
-            </div>
+            {isAdmin && (
+              <div className="library-actions">
+                <button className="btn" onClick={() => setShowForm(true)}>+ Adicionar filme</button>
+                <button className="btn" onClick={exportarFilmes}>Exportar filmes</button>
+                <button className="btn" onClick={importarFilmes}>Importar filmes</button>
+              </div>
+            )}
 
             <div className="meta-row">
               <div className="meta-card">
@@ -689,7 +688,23 @@ ctx.shadowBlur = 0
         </div>
       )}
 
-      {showForm && (
+       {showAdminLogin && (
+        <div className="modal-backdrop" onClick={() => setShowAdminLogin(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <button className="close" onClick={() => setShowAdminLogin(false)}>×</button>
+            <h2>Admin</h2>
+            <div className="form-grid">
+              <label>Senha
+                <input type="password" value={adminPassword} onChange={e => setAdminPassword(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { if (adminPassword === '17011982') { setIsAdmin(true); setShowAdminLogin(false); setAdminPassword('') } else { alert('Senha incorreta') } } }} />
+              </label>
+            </div>
+            <div className="modal-actions">
+              <button className="btn" onClick={() => { if (adminPassword === '17011982') { setIsAdmin(true); setShowAdminLogin(false); setAdminPassword('') } else { alert('Senha incorreta') } }}>Entrar</button>
+            </div>
+          </div>
+        </div>
+      )}
+        {showForm && (
         <div className="modal-backdrop" onClick={() => setShowForm(false)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
             <button className="close" onClick={() => setShowForm(false)}>×</button>
