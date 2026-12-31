@@ -103,6 +103,18 @@ export default function App() {
   const [hovered, setHovered] = useState<Film | null>(null)
   const [previewPos, setPreviewPos] = useState({ x: 0, y: 0 })
   const [previewVisible, setPreviewVisible] = useState(false)
+  const [navAberto, setNavAberto] = useState<string | null>(null)
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      const nav = document.querySelector('.nav')
+      if (nav && !nav.contains(e.target as Node)) {
+        setNavAberto(null)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
   const [detailFilm, setDetailFilm] = useState<Film | null>(null)
   const [spinResult, setSpinResult] = useState<Film | null>(null)
   const [spinning, setSpinning] = useState(false)
@@ -603,34 +615,44 @@ ctx.shadowBlur = 0
         <p className="owner">de <span className="hand">Yasmin Rolim Duarte</span></p>
         <nav className="nav">
           <div className="nav-secao">
-            <span className="nav-titulo-secao">Biblioteca</span>
-            {['Início','Categoria'].map(n => (
-              <button key={n} className={view === n ? 'active' : ''} onClick={() => setView(n)}>{n}</button>
-            ))}
+            <button className="nav-titulo-secao" onClick={() => setNavAberto(navAberto === 'Biblioteca' ? null : 'Biblioteca')}>Biblioteca</button>
+            <div className={`nav-dropdown ${navAberto === 'Biblioteca' ? 'open' : ''}`}>
+              {['Início','Categoria'].map(n => (
+                <button key={n} className={view === n ? 'active' : ''} onClick={() => { setView(n); setNavAberto(null) }}>{n}</button>
+              ))}
+            </div>
           </div>
           <div className="nav-secao">
-            <span className="nav-titulo-secao">Revisões</span>
-            {['Resenhas','Citações','Memórias'].map(n => (
-              <button key={n} className={view === n ? 'active' : ''} onClick={() => setView(n)}>{n}</button>
-            ))}
+            <button className="nav-titulo-secao" onClick={() => setNavAberto(navAberto === 'Revisões' ? null : 'Revisões')}>Revisões</button>
+            <div className={`nav-dropdown ${navAberto === 'Revisões' ? 'open' : ''}`}>
+              {['Resenhas','Citações','Memórias'].map(n => (
+                <button key={n} className={view === n ? 'active' : ''} onClick={() => { setView(n); setNavAberto(null) }}>{n}</button>
+              ))}
+            </div>
           </div>
           <div className="nav-secao">
-            <span className="nav-titulo-secao">Organização</span>
-            {['Favoritos','Listas'].map(n => (
-              <button key={n} className={view === n ? 'active' : ''} onClick={() => setView(n)}>{n}</button>
-            ))}
+            <button className="nav-titulo-secao" onClick={() => setNavAberto(navAberto === 'Organização' ? null : 'Organização')}>Organização</button>
+            <div className={`nav-dropdown ${navAberto === 'Organização' ? 'open' : ''}`}>
+              {['Favoritos','Listas'].map(n => (
+                <button key={n} className={view === n ? 'active' : ''} onClick={() => { setView(n); setNavAberto(null) }}>{n}</button>
+              ))}
+            </div>
           </div>
           <div className="nav-secao">
-            <span className="nav-titulo-secao">Registro</span>
-            {['Diário','Roleta'].map(n => (
-              <button key={n} className={view === n ? 'active' : ''} onClick={() => setView(n)}>{n}</button>
-            ))}
+            <button className="nav-titulo-secao" onClick={() => setNavAberto(navAberto === 'Registro' ? null : 'Registro')}>Registro</button>
+            <div className={`nav-dropdown ${navAberto === 'Registro' ? 'open' : ''}`}>
+              {['Diário','Roleta'].map(n => (
+                <button key={n} className={view === n ? 'active' : ''} onClick={() => { setView(n); setNavAberto(null) }}>{n}</button>
+              ))}
+            </div>
           </div>
           <div className="nav-secao">
-            <span className="nav-titulo-secao">Perfil</span>
-            {['Sobre mim'].map(n => (
-              <button key={n} className={view === n ? 'active' : ''} onClick={() => setView(n)}>{n}</button>
-            ))}
+            <button className="nav-titulo-secao" onClick={() => setNavAberto(navAberto === 'Perfil' ? null : 'Perfil')}>Perfil</button>
+            <div className={`nav-dropdown ${navAberto === 'Perfil' ? 'open' : ''}`}>
+              {['Sobre mim'].map(n => (
+                <button key={n} className={view === n ? 'active' : ''} onClick={() => { setView(n); setNavAberto(null) }}>{n}</button>
+              ))}
+            </div>
           </div>
         </nav>
         <div className="search-bar" onClick={() => setShowSuggestions(true)}>

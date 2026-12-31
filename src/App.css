@@ -32,6 +32,7 @@
 }
 
 .nav-secao {
+  position: relative;
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--color-line);
@@ -43,35 +44,69 @@
 
 .nav-titulo-secao {
   padding: 0.6rem 1rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.8px;
   color: var(--color-gold-light);
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: none;
+  border: none;
+  cursor: default;
+  width: 100%;
+  text-align: left;
 }
 
-.nav button {
+.nav-titulo-secao:hover {
+  color: var(--color-cream);
+  background: var(--color-surface-light);
+}
+
+.nav-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  z-index: 40;
+  display: none;
+  flex-direction: column;
+}
+
+.nav-secao:hover .nav-dropdown,
+.nav-dropdown.open {
+  display: flex;
+}
+
+.nav-dropdown button {
   padding: 0.55rem 1rem;
   border-radius: 0;
   background: transparent;
   color: var(--color-cream);
   border: none;
-  border-bottom: 1px solid transparent;
+  border-bottom: 1px solid var(--color-line);
   cursor: pointer;
   transition: all 0.2s;
   white-space: nowrap;
+  width: 100%;
+  text-align: left;
 }
 
-.nav button:hover {
+.nav-dropdown button:last-child {
+  border-bottom: none;
+}
+
+.nav-dropdown button:hover {
   background: var(--color-surface-light);
   color: var(--color-gold-light);
 }
 
-.nav button.active {
+.nav-dropdown button.active {
   background: var(--color-gold);
   color: var(--color-bg);
-  border-bottom-color: var(--color-gold);
 }
 
 .main {
