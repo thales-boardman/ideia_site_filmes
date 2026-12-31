@@ -41,6 +41,14 @@ interface Resenha {
   spoiler: boolean
 }
 
+interface Ticket {
+  id: string
+  date: string
+  filmes: number
+  minutos: number
+  memoria?: string
+}
+
 interface Perfil {
   nome?: string
   apelido?: string
@@ -103,6 +111,15 @@ export default function App() {
   const [editFilm, setEditFilm] = useState<Film | null>(null)
   const [editingDetail, setEditingDetail] = useState(false)
   const [diary, setDiary] = useState<Record<string, { filmes: number; minutos: number }>>({})
+  const ingressos: Ticket[] = Object.entries(diary)
+    .filter(([, v]) => v.filmes > 0)
+    .map(([date, v]) => ({
+      id: `ing-${date}`,
+      date,
+      filmes: v.filmes,
+      minutos: v.minutos
+    }))
+    .sort((a, b) => b.date.localeCompare(a.date))
   const [diaryEdit, setDiaryEdit] = useState<string | null>(null)
   const [diaryFilmes, setDiaryFilmes] = useState('0')
   const [diaryMinutos, setDiaryMinutos] = useState('0')
@@ -419,6 +436,54 @@ ctx.shadowBlur = 0
     URL.revokeObjectURL(url)
   }
 
+  const exportarIngresso = (id: string) => {
+    const t = ingressos.find(x => x.id === id)
+    if (!t) return
+    const canvas = document.createElement('canvas')
+    canvas.width = 400
+    canvas.height = 260
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    // fundo escuro (preto/vinho)
+    ctx.fillStyle = '#140a0a'
+    ctx.fillRect(0, 0, 400, 260)
+    // borda dourada
+    ctx.strokeStyle = '#c9a24a'
+    ctx.lineWidth = 4
+    ctx.strokeRect(8, 8, 384, 244)
+    // cabeçalho
+    ctx.fillStyle = '#c9a24a'
+    ctx.font = 'bold 18px serif'
+    ctx.fillText('MINHA CINEPÉDIA', 110, 40)
+    ctx.fillStyle = '#8b1a1a'
+    ctx.font = '14px serif'
+    ctx.fillText(`INGRESSO #${t.id.slice(-4)}`, 20, 70)
+    ctx.fillText(`Data: ${t.date}`, 220, 70)
+    // separador
+    ctx.strokeStyle = '#c9a24a'
+    ctx.beginPath()
+    ctx.moveTo(20, 85)
+    ctx.lineTo(380, 85)
+    ctx.stroke()
+    // corpo
+    ctx.fillStyle = '#f0e6d2'
+    ctx.font = '16px serif'
+    ctx.fillText('Sessão de Cinema', 20, 115)
+    ctx.fillStyle = '#b5a894'
+    ctx.font = '13px serif'
+    ctx.fillText(`${t.filmes} filme${t.filmes !== 1 ? 's' : ''} · ${formatarMinutos(t.minutos)}`, 20, 135)
+    ctx.fillText(`Sessão: ${t.date}`, 20, 155)
+    // rodapé
+    ctx.fillStyle = '#8b1a1a'
+    ctx.font = 'italic 12px serif'
+    ctx.fillText('Minha Cinepédia — Entre filmes e memórias', 80, 240)
+    const url = canvas.toDataURL('image/png')
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `ingresso-${t.date}.png`
+    a.click()
+  }
+
   const importarFilmes = () => {
     const input = document.createElement('input')
     input.type = 'file'
@@ -568,6 +633,7 @@ ctx.shadowBlur = 0
             <span className="menu-rotulo">DIÁRIO E MEMÓRIAS</span>
             <button key="Diário" className={view === 'Diário' ? 'ativo' : ''} onClick={() => setView('Diário')}>Diário</button>
             <button key="Linha do Tempo" className={view === 'Linha do Tempo' ? 'ativo' : ''} onClick={() => setView('Linha do Tempo')}>Linha do Tempo</button>
+            <button key="Ingressos" className={view === 'Ingressos' ? 'ativo' : ''} onClick={() => setView('Ingressos')}>Ingressos</button>
             <button key="Memórias" className={view === 'Memórias' ? 'ativo' : ''} onClick={() => setView('Memórias')}>Memórias de Cinema</button>
           </div>
           <div className="menu-secao">
@@ -1389,6 +1455,48 @@ ctx.shadowBlur = 0
               )
             })}
           </div>
+        </div>
+      )}
+
+      {view === 'Ingressos' && (
+        <div className="ingressos">
+          <h2>Ingressos</h2>
+          <p className="muted">Cada sessão registrada no diário gera um ingresso personalizado.</p>
+          {ingressos.length === 0 ? (
+            <p className="muted">Nenhum ingresso ainda. Registre sessões no Diário para gerar ingressos.</p>
+          ) : (
+            <div className="ingresso-grid">
+              {ingressos.map(t => (
+                <div key={t.id} className="ingresso-card">
+                  <div className="ingresso-stub">
+                    <div className="ingresso-top">
+                      <span className="ingresso-codigo">ING #{t.id.slice(-4)}</span>
+                      <span className="ingresso-data">{t.date}</span>
+                    </div>
+                    <div className="ingresso-corpo">
+                      <div className="ingresso-filme">
+                        <div className="ingresso-capa ph">🎬</div>
+                        <div className="ingresso-info">
+                          <div className="ingresso-titulo">Sessão de Cinema</div>
+                          <div className="ingresso-diretor">Diário · {t.date}</div>
+                          <div className="ingresso-detalhe">{t.filmes} filme{t.filmes !== 1 ? 's' : ''} · {formatarMinutos(t.minutos)}</div>
+                        </div>
+                      </div>
+                      <div className="ingresso-linha"></div>
+                      <div className="ingresso-assento">
+                        <span className="ingresso-label">Sessão</span>
+                        <span className="ingresso-valor">{t.date}</span>
+                      </div>
+                    </div>
+                    <div className="ingresso-barra"></div>
+                  </div>
+                  <div className="ingresso-acoes">
+                    <button className="btn-ingresso" onClick={() => exportarIngresso(t.id)}>Exportar imagem</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
