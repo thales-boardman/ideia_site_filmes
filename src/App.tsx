@@ -905,12 +905,13 @@ ctx.shadowBlur = 0
             const aberta = listaAtiva === l.id
             return (
               <div key={l.id} className="lista-card">
-                <div className="lista-header">
-                  <h3>{l.nome}</h3>
-                  <button className="btn-toggle" onClick={() => setListaAtiva(aberta ? null : l.id)}>
-                    {aberta ? 'Fechar' : 'Editar filmes'}
-                  </button>
-                </div>
+                  <div className="lista-header">
+                    <h3>{l.nome}</h3>
+                    {isAdmin && <button className="btn-toggle" onClick={() => setListaAtiva(aberta ? null : l.id)}>
+                      {aberta ? 'Fechar' : 'Editar filmes'}
+                    </button>}
+                    {isAdmin && <button className="btn-excluir" onClick={() => { if (confirm('Excluir lista?')) setListas(prev => prev.filter(x => x.id !== l.id)) }}>Excluir lista</button>}
+                  </div>
                 <p className="muted">{l.filmes.length} filme{l.filmes.length !== 1 ? 's' : ''}</p>
                 {filmesLista.length > 0 && (
                   <div className="lista-capa-row">
