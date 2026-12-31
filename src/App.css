@@ -2056,7 +2056,7 @@
 .btn-retro:hover { background: #c9a24a; color: #140a0a; }
 
 
-/* MemÃ³rias de Cinema */
+/* MemÃƒÂ³rias de Cinema */
 .memorias { max-width: 900px; margin: 0 auto; }
 .memoria-toolbar { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
 .memoria-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
@@ -2152,7 +2152,7 @@
   .memoria-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
-/* Garantir que o preview flutuante não ultrapasse limites em mobile */
+/* Garantir que o preview flutuante nÃ£o ultrapasse limites em mobile */
 @media (max-width: 768px) {
   .preview-float {
     max-width: 90vw;
