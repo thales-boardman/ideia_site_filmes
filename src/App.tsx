@@ -49,6 +49,17 @@ interface Ticket {
   memoria?: string
 }
 
+interface Memoria {
+  id: string
+  filmeId: string | null
+  titulo: string
+  texto: string
+  sentimento: string
+  foto?: string
+  privada: boolean
+  data: string
+}
+
 interface Conquista {
   id: string
   titulo: string
@@ -97,6 +108,7 @@ const storage = {
   perfil: 'yasmin-perfil-filmes',
   resenhas: 'yasmin-resenhas-filmes',
   favoritos: 'yasmin-favoritos-filmes',
+  memorias: 'yasmin-memorias-filmes',
 }
 
 const formatarMinutos = (minutos: number) => {
@@ -169,6 +181,16 @@ const [listaSearch, setListaSearch] = useState('')
       return []
     }
   })
+  const [memorias, setMemorias] = useState<Memoria[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(storage.memorias) || '[]')
+    } catch {
+      return []
+    }
+  })
+  const [memoriaEdit, setMemoriaEdit] = useState<Memoria | null>(null)
+  const [showMemoriaForm, setShowMemoriaForm] = useState(false)
+  const [memoriaForm, setMemoriaForm] = useState<Memoria>({ id: '', filmeId: null, titulo: '', texto: '', sentimento: '', privada: true, data: new Date().toISOString() })
   const [favoritoSelecao, setFavoritoSelecao] = useState<number | null>(null)
   const [showFavoritoMenu, setShowFavoritoMenu] = useState(false)
   const totalMinutos = films.reduce((s, f) => s + f.runtime, 0)
@@ -315,6 +337,9 @@ const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', 
   useEffect(() => {
     localStorage.setItem(storage.favoritos, JSON.stringify(favoritos))
   }, [favoritos])
+  useEffect(() => {
+    localStorage.setItem(storage.memorias, JSON.stringify(memorias))
+  }, [memorias])
   useEffect(() => {
     if (confetti) {
       const t = setTimeout(() => setConfetti(false), 6000)
@@ -663,6 +688,22 @@ ctx.shadowBlur = 0
   const excluirResenha = (id: string) => {
     if (!confirm('Tem certeza que deseja excluir esta resenha?')) return
     setResenhas(prev => prev.filter(r => r.id !== id))
+  }
+
+  const salvarMemoria = () => {
+    const m = { ...memoriaForm, id: memoriaForm.id || String(Date.now()) }
+    if (!memoriaEdit) {
+      setMemorias(prev => [...prev, m])
+    } else {
+      setMemorias(prev => prev.map(x => x.id === memoriaEdit.id ? m : x))
+    }
+    setMemoriaEdit(null)
+    setShowMemoriaForm(false)
+  }
+
+  const excluirMemoria = (id: string) => {
+    if (!confirm('Tem certeza que deseja excluir esta memória?')) return
+    setMemorias(prev => prev.filter(m => m.id !== id))
   }
 
   const movimentarFavorito = (dragId: string, dropId: string) => {
@@ -1702,6 +1743,93 @@ ctx.shadowBlur = 0
                 <button className="btn-retro" onClick={() => exportarRetrospectiva(retroYear)}>Exportar retrospectiva como imagem</button>
               </div>
             </>
+          )}
+        </div>
+      )}
+
+      {view === 'Memórias' && (
+        <div className="memorias">
+          <h2>Memórias de Cinema</h2>
+          <p className="muted">Registre sentimentos, lembranças, fotografias e reflexões vinculadas a filmes.</p>
+          {isAdmin && (
+            <div className="memoria-toolbar">
+              <button className="btn" onClick={() => { setMemoriaEdit(null); setMemoriaForm({ id: '', filmeId: null, titulo: '', texto: '', sentimento: '', privada: true, data: new Date().toISOString() }); setShowMemoriaForm(true) }}>+ Nova memória</button>
+            </div>
+          )}
+          {memorias.length === 0 ? (
+            <p className="muted">Nenhuma memória registrada ainda.</p>
+          ) : (
+            <div className="memoria-grid">
+              {memorias.map(m => {
+                const f = films.find(x => x.id === m.filmeId)
+                return (
+                  <div key={m.id} className={`memoria-card ${m.privada ? 'privada' : ''}`}>
+                    <div className="memoria-header">
+                      <h3>{m.titulo || 'Sem título'}</h3>
+                      {m.privada && <span className="memoria-privada">Privada</span>}
+                      <span className="memoria-data">{new Date(m.data).toLocaleDateString('pt-BR')}</span>
+                    </div>
+                    {f && (
+                      <div className="memoria-filme">
+                        <div className="memoria-capa">{f.cover ? <img src={f.cover} alt={f.title} /> : <span className="ph">🎬</span>}</div>
+                        <span className="memoria-filme-titulo">{f.title}</span>
+                      </div>
+                    )}
+                    <div className="memoria-sentimento">{m.sentimento ? `Sentimento: ${m.sentimento}` : ''}</div>
+                    <div className="memoria-texto">{m.texto}</div>
+                    {m.foto && <img src={m.foto} className="memoria-foto" alt="Memória" />}
+                    {isAdmin && (
+                      <div className="memoria-acoes">
+                        <button className="btn-editar-meta" onClick={() => { setMemoriaEdit(m); setMemoriaForm({ ...m }); setShowMemoriaForm(true) }}>Editar</button>
+                        <button className="btn-excluir" onClick={() => excluirMemoria(m.id)}>Excluir</button>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+          {showMemoriaForm && (
+            <div className="modal-backdrop" onClick={() => setShowMemoriaForm(false)}>
+              <div className="modal" onClick={e => e.stopPropagation()}>
+                <button className="close" onClick={() => setShowMemoriaForm(false)}>×</button>
+                <h2>{memoriaEdit ? 'Editar memória' : 'Nova memória'}</h2>
+                <div className="memoria-form">
+                  <label>Título
+                    <input value={memoriaForm.titulo} onChange={e => setMemoriaForm({ ...memoriaForm, titulo: e.target.value })} />
+                  </label>
+                  <label>Filme (opcional)
+                    <select value={memoriaForm.filmeId || ''} onChange={e => setMemoriaForm({ ...memoriaForm, filmeId: e.target.value || null })}>
+                      <option value="">Sem filme vinculado</option>
+                      {films.map(f => <option key={f.id} value={f.id}>{f.title}</option>)}
+                    </select>
+                  </label>
+                  <label>Sentimento
+                    <input value={memoriaForm.sentimento} placeholder="ex: alegria, nostalgia, melancolia" onChange={e => setMemoriaForm({ ...memoriaForm, sentimento: e.target.value })} />
+                  </label>
+                  <label>Texto / reflexão
+                    <textarea value={memoriaForm.texto} rows={4} onChange={e => setMemoriaForm({ ...memoriaForm, texto: e.target.value })} />
+                  </label>
+                  <label>Foto da memória
+                    <input type="file" accept="image/*" onChange={e => {
+                      const file = e.target.files?.[0]
+                      if (!file) return
+                      const reader = new FileReader()
+                      reader.onload = () => setMemoriaForm({ ...memoriaForm, foto: reader.result as string })
+                      reader.readAsDataURL(file)
+                    }} />
+                  </label>
+                  <label className="checkbox-row">
+                    <input type="checkbox" checked={memoriaForm.privada} onChange={e => setMemoriaForm({ ...memoriaForm, privada: e.target.checked })} />
+                    Manter privada
+                  </label>
+                </div>
+                <div className="modal-actions">
+                  <button className="btn" onClick={salvarMemoria}>Salvar</button>
+                  <button className="btn-outline" onClick={() => setShowMemoriaForm(false)}>Cancelar</button>
+                </div>
+              </div>
+            </div>
           )}
         </div>
       )}
