@@ -3,6 +3,6 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/ideia_site_filmes/',
+  base: process.env.GITHUB_ACTIONS ? '/ideia_site_filmes/' : '/',
   plugins: [react()],
 })
