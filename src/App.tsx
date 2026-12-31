@@ -602,7 +602,7 @@ ctx.shadowBlur = 0
             </div>
             <div className="modal-actions">
               <button className="btn" onClick={() => {
-                setPerfil({ ...perfilForm })
+                setPerfil({ ...perfil, ...perfilForm, foto: perfil?.foto })
                 setEditingPerfil(false)
               }}>Salvar</button>
               <button className="btn-outline" onClick={() => setEditingPerfil(false)}>Cancelar</button>
