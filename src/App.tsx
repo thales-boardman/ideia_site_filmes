@@ -27,6 +27,16 @@ interface FilmForm {
   anoAssistido?: number
 }
 
+interface Resenha {
+  id: string
+  filmeId: string
+  titulo: string
+  texto: string
+  estrelas: number
+  data: string
+  spoiler: boolean
+}
+
 interface Perfil {
   nome?: string
   apelido?: string
@@ -54,6 +64,7 @@ const storage = {
   listas: 'yasmin-listas-filmes',
   meta: 'yasmin-meta-filmes',
   perfil: 'yasmin-perfil-filmes',
+  resenhas: 'yasmin-resenhas-filmes',
 }
 
 const formatarMinutos = (minutos: number) => {
@@ -97,6 +108,16 @@ export default function App() {
   const [listaNome, setListaNome] = useState('')
 const [listaSearch, setListaSearch] = useState('')
   const [listaAtiva, setListaAtiva] = useState<string | null>(null)
+  const [resenhas, setResenhas] = useState<Resenha[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(storage.resenhas) || '[]')
+    } catch {
+      return []
+    }
+  })
+  const [showReviewEditor, setShowReviewEditor] = useState(false)
+  const [editingReviewId, setEditingReviewId] = useState<string | null>(null)
+  const [reviewForm, setReviewForm] = useState<{ filmeId: string; titulo: string; texto: string; estrelas: number; spoiler: boolean }>({ filmeId: '', titulo: '', texto: '', estrelas: 0, spoiler: false })
   const [confetti, setConfetti] = useState(false)
   const confCanvasRef = useRef<HTMLCanvasElement>(null)
   const confAnimRef = useRef<number>(0)
@@ -109,6 +130,7 @@ const [listaSearch, setListaSearch] = useState('')
       return 12
     }
   })
+  const [metaYear, setMetaYear] = useState(ANO_ATUAL)
   const [editingMeta, setEditingMeta] = useState(false)
   const [view, setView] = useState('Início')
   const [sort, setSort] = useState('az')
@@ -166,6 +188,10 @@ const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', 
     mesMais: mesesNomes[mesFilmes.indexOf(maxMes)],
     mesMenos: mesesNomes[mesFilmes.indexOf(minMes)]
   }
+  const anosDoDiario = [...new Set(Object.keys(diary).map(d => new Date(d).getFullYear()))]
+  const anosDisponiveis = [...new Set([ANO_ATUAL, ...anosDoDiario])].sort((a, b) => b - a)
+  const filmesAno = (ano: number) => Object.entries(diary).reduce((s, [date, v]) => new Date(date).getFullYear() === ano ? s + v.filmes : s, 0)
+  const progressoMeta = Math.min((filmesAno(metaYear) / metaAnual) * 100, 100)
   const sortFilms = (list: Film[]) => {
     const arr = [...list]
     if (sort === 'az') return arr.sort((a, b) => a.title.localeCompare(b.title))
@@ -429,7 +455,29 @@ ctx.shadowBlur = 0
   const excluirFilme = (id: string) => {
     if (!confirm('Tem certeza que deseja excluir este filme?')) return
     setFilms(prev => prev.filter(f => f.id !== id))
+    setResenhas(prev => prev.filter(r => r.filmeId !== id))
     setEditFilm(null)
+  }
+
+  const obterResenha = (filmeId: string) => resenhas.find(r => r.filmeId === filmeId) || null
+
+  const salvarResenha = () => {
+    const { filmeId, titulo, texto, estrelas, spoiler } = reviewForm
+    if (!titulo.trim() || !texto.trim()) return
+    const now = new Date().toISOString()
+    if (editingReviewId) {
+      setResenhas(prev => prev.map(r => r.id === editingReviewId ? { ...r, titulo, texto, estrelas, spoiler } : r))
+      setEditingReviewId(null)
+    } else {
+      setResenhas(prev => [...prev, { id: String(Date.now()), filmeId, titulo, texto, estrelas, data: now, spoiler }])
+    }
+    setReviewForm({ filmeId: '', titulo: '', texto: '', estrelas: 0, spoiler: false })
+    setShowReviewEditor(false)
+  }
+
+  const excluirResenha = (id: string) => {
+    if (!confirm('Tem certeza que deseja excluir esta resenha?')) return
+    setResenhas(prev => prev.filter(r => r.id !== id))
   }
 
   const tituloFavorito = (perfil?.filmeFavorito || '').trim()
@@ -477,6 +525,9 @@ ctx.shadowBlur = 0
               <div className="meta-card">
                 <div className="meta-header">
                   <h3>Meta anual de assistir</h3>
+                  <select value={metaYear} onChange={e => setMetaYear(Number(e.target.value))} className="meta-year-select">
+                    {anosDisponiveis.map(a => <option key={a} value={a}>{a}</option>)}
+                  </select>
                   {editingMeta ? (
                     <div className="meta-edit">
                       <input type="number" value={metaAnual} onChange={e => setMetaAnual(Math.max(1, Number(e.target.value) || 1))} min="1" />
@@ -488,10 +539,10 @@ ctx.shadowBlur = 0
                 </div>
                 <div className="meta-progress-wrap">
                   <div className="meta-progress-bar">
-                    <div className="meta-progress-fill" style={{ width: `${Math.min((assistidos.length / metaAnual) * 100, 100)}%` }}></div>
+                    <div className="meta-progress-fill" style={{ width: `${progressoMeta}%` }}></div>
                   </div>
                   <div className="meta-numbers">
-                    <span>{assistidos.length} de {metaAnual} filmes</span>
+                    <span>{filmesAno(metaYear)} de {metaAnual} filmes · {progressoMeta.toFixed(0)}%</span>
                   </div>
                 </div>
               </div>
@@ -630,26 +681,101 @@ ctx.shadowBlur = 0
 
       {view === 'Resenhas' && (
         <div className="resenhas">
-          <select value={sort} onChange={e => setSort(e.target.value)} className="sort-select">
-            <option value="az">A-Z</option>
-            <option value="za">Z-A</option>
-            <option value="recent">Mais recentes</option>
-            <option value="old">Mais antigos</option>
-            <option value="fav">Favoritos</option>
-          </select>
-          {sortFilms(films).map(f => (
-            <div key={f.id} className="resenha-row">
-              <div className="resenha-cover" onMouseEnter={() => setHovered(f)} onMouseLeave={() => setHovered(null)} onClick={() => setSelected(f)}>
-                {f.cover ? <img src={f.cover} alt={f.title} /> : <div className="resenha-cover-ph">Sem pôster</div>}
-                <div className="stars">{'★'.repeat(f.rating) + '☆'.repeat(5 - f.rating)}</div>
+          <div className="resenhas-toolbar">
+            <select value={sort} onChange={e => setSort(e.target.value)} className="sort-select">
+              <option value="az">A-Z</option>
+              <option value="za">Z-A</option>
+              <option value="recent">Mais recentes</option>
+              <option value="old">Mais antigos</option>
+              <option value="fav">Favoritos</option>
+            </select>
+            {isAdmin && <button className="btn" onClick={() => { setEditingReviewId(null); setReviewForm({ filmeId: '', titulo: '', texto: '', estrelas: 0, spoiler: false }); setShowReviewEditor(true) }}>+ Nova resenha</button>}
+          </div>
+          {sortFilms(films).map(f => {
+            const r = obterResenha(f.id)
+            return (
+              <div key={f.id} className="resenha-row">
+                <div className="resenha-cover" onMouseEnter={() => setHovered(f)} onMouseLeave={() => setHovered(null)} onClick={() => setSelected(f)}>
+                  {f.cover ? <img src={f.cover} alt={f.title} /> : <div className="resenha-cover-ph">Sem pôster</div>}
+                  <div className="stars">{'★'.repeat(f.rating) + '☆'.repeat(5 - f.rating)}</div>
+                </div>
+                <div className="resenha-info">
+                  <h3>{f.title}</h3>
+                  <p className="genre">{f.genre}</p>
+                  {r ? (
+                    <div className="resenha-texto">
+                      {r.spoiler && <div className="spoiler-aviso">⚠ Contém spoilers</div>}
+                      <p className="review">{r.titulo}</p>
+                      <div className="review-conteudo" dangerouslySetInnerHTML={{ __html: r.texto }} />
+                    </div>
+                  ) : (
+                    <p className="review">Resenha pessoal: em breve.</p>
+                  )}
+                  {isAdmin && (
+                    <div className="resenha-acoes">
+                      {r ? <button className="btn-editar-meta" onClick={() => { setEditingReviewId(r.id); setReviewForm({ filmeId: f.id, titulo: r.titulo, texto: r.texto, estrelas: r.estrelas, spoiler: r.spoiler }); setShowReviewEditor(true) }}>Editar</button>
+                          : <button className="btn" onClick={() => { setEditingReviewId(null); setReviewForm({ filmeId: f.id, titulo: '', texto: '', estrelas: f.rating, spoiler: false }); setShowReviewEditor(true) }}>Escrever resenha</button>}
+                      {r && <button className="btn-excluir" onClick={() => excluirResenha(r.id)}>Excluir</button>}
+                    </div>
+                  )}
+                </div>
               </div>
-              <div className="resenha-info">
-                <h3>{f.title}</h3>
-                <p className="genre">{f.genre}</p>
-                <p className="review">Resenha pessoal: em breve.</p>
+            )
+          })}
+        </div>
+      )}
+
+      {showReviewEditor && (
+        <div className="modal-backdrop" onClick={() => setShowReviewEditor(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <button className="close" onClick={() => setShowReviewEditor(false)}>×</button>
+            <h2>{editingReviewId ? 'Editar resenha' : 'Nova resenha'}</h2>
+            <div className="resenha-form">
+              <label>Filme
+                <select value={reviewForm.filmeId} onChange={e => setReviewForm({ ...reviewForm, filmeId: e.target.value })}>
+                  <option value="">Selecione um filme</option>
+                  {sortFilms(films).map(f => <option key={f.id} value={f.id}>{f.title}</option>)}
+                </select>
+              </label>
+              <label>Título
+                <input placeholder="Título da resenha" value={reviewForm.titulo} onChange={e => setReviewForm({ ...reviewForm, titulo: e.target.value })} />
+              </label>
+              <div className="editor-barras">
+                <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => document.execCommand('bold')}><b>N</b></button>
+                <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => document.execCommand('italic')}><i>I</i></button>
+                <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => document.execCommand('formatBlock', false, 'p')}>¶</button>
+                <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => {
+                  const sel = window.getSelection()
+                  if (sel && sel.rangeCount > 0) {
+                    const range = sel.getRangeAt(0)
+                    const span = document.createElement('span')
+                    span.className = 'spoiler-tags'
+                    span.textContent = '⚠ Spoiler'
+                    range.surroundContents(span)
+                  }
+                }}>Spoiler</button>
               </div>
+              <div className="editor-texto" contentEditable suppressContentEditableWarning spellCheck={false} onBlur={e => setReviewForm({ ...reviewForm, texto: e.currentTarget.innerHTML })} onInput={e => setReviewForm({ ...reviewForm, texto: e.currentTarget.innerHTML })} dangerouslySetInnerHTML={{ __html: editingReviewId ? (resenhas.find(r => r.id === editingReviewId)?.texto || '') : '' }} />
+              <label>Avaliação
+                <select value={reviewForm.estrelas} onChange={e => setReviewForm({ ...reviewForm, estrelas: Number(e.target.value) })}>
+                  <option value="0">Sem nota</option>
+                  <option value="1">★</option>
+                  <option value="2">★★</option>
+                  <option value="3">★★★</option>
+                  <option value="4">★★★★</option>
+                  <option value="5">★★★★★</option>
+                </select>
+              </label>
+              <label className="checkbox-row">
+                <input type="checkbox" checked={reviewForm.spoiler} onChange={e => setReviewForm({ ...reviewForm, spoiler: e.target.checked })} />
+                Este conteúdo contém spoilers
+              </label>
             </div>
-          ))}
+            <div className="modal-actions">
+              <button className="btn" onClick={salvarResenha}>Salvar</button>
+              <button className="btn-outline" onClick={() => setShowReviewEditor(false)}>Cancelar</button>
+            </div>
+          </div>
         </div>
       )}
 

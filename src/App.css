@@ -1692,3 +1692,23 @@
     padding: 1rem;
   }
 }
+
+/* Review system */
+.resenhas-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; width: min(920px, calc(100% - 48px)); margin: 2rem auto 1rem; }
+.resenha-acoes { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.resenha-texto { margin: 0.75rem 0; }
+.spoiler-aviso { color: #b58b3a; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.4rem; }
+.review-conteudo p { margin: 0.5rem 0; }
+.review-conteudo b { font-weight: 700; }
+.review-conteudo i { font-style: italic; }
+.spoiler-tags { background: #4a1f1f; color: #f0d9a8; padding: 0.1rem 0.4rem; border-radius: 4px; font-weight: 600; }
+.resenha-form { display: flex; flex-direction: column; gap: 0.8rem; }
+.resenha-form label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; }
+.resenha-form input, .resenha-form select { padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px solid #3a2a1a; background: #1a1208; color: #f0e6d2; font-size: 1rem; }
+.editor-barras { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+.editor-barras button { width: 36px; height: 32px; border-radius: 6px; border: 1px solid #3a2a1a; background: #1a1208; color: #f0e6d2; cursor: pointer; font-size: 0.9rem; }
+.editor-barras button:hover { background: #2a1e12; }
+.editor-texto { min-height: 180px; padding: 0.8rem 1rem; border-radius: 8px; border: 1px solid #3a2a1a; background: #1a1208; color: #f0e6d2; font-size: 1rem; line-height: 1.5; overflow-y: auto; }
+.editor-texto:empty:before { content: 'Escreva sua resenha...'; color: #8a7a64; }
+.checkbox-row { flex-direction: row !important; align-items: center; gap: 0.5rem !important; }
+.checkbox-row input { width: auto !important; color: #f0e6d2; }
