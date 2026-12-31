@@ -1037,7 +1037,7 @@ ctx.shadowBlur = 0
             <div className="profile-header">
               <div className="profile-avatar">
                 <img src={perfil?.foto || "https://i.pravatar.cc/300?img=11"} alt={perfil?.nome || 'Yasmin Rolim Duarte'} />
-                <label className="profile-foto-btn" title="Trocar foto">
+                {isAdmin && <label className="profile-foto-btn" title="Trocar foto">
                   <input type="file" accept="image/*" onChange={e => {
                     const file = e.target.files?.[0]
                     if (!file) return
@@ -1046,7 +1046,7 @@ ctx.shadowBlur = 0
                     reader.readAsDataURL(file)
                   }} />
                   ✎
-                </label>
+                </label>}
               </div>
               <div className="profile-name-group">
                 <h2 className="profile-name">{perfil?.nome || 'Yasmin Rolim Duarte'}</h2>
