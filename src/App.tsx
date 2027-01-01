@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import './App.css'
 
 interface Film {
@@ -66,6 +66,17 @@ interface Perfil {
   foto?: string
 }
 
+interface SharedState {
+  films: Film[]
+  diary: Record<string, { filmes: number; minutos: number }>
+  lists: { id: string; nome: string; filmes: string[] }[]
+  meta: number
+  profile: Perfil | null
+  reviews: Resenha[]
+  favorites: string[]
+  memories: Memoria[]
+}
+
 const GENRES = ['Ação','Comédia','Drama','Suspense','Terror','Fantasia','Ficção científica','Documentário','Anime','Clássicos','Romance','Outros']
 
 const initialFilms: Film[] = []
@@ -75,6 +86,7 @@ const ANO_ATUAL = new Date().getFullYear()
 const DEFAULT_POSTER = 'https://media.themoviedb.org/t/p/w500/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg'
 const FILME_PADRAO = 'Interestelar'
 const DIRETOR_PADRAO = 'Christopher Nolan'
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://ideia-site-filmes.onrender.com').replace(/\/+$/, '')
 
 const storage = {
   films: 'yasmin-filmes',
@@ -86,6 +98,26 @@ const storage = {
   memorias: 'yasmin-memorias-filmes',
   diary: 'yasmin-diario-filmes',
 }
+
+const createSharedState = (state: {
+  films: Film[]
+  diary: SharedState['diary']
+  lists: SharedState['lists']
+  meta: number
+  profile: Perfil | null
+  reviews: Resenha[]
+  favorites: string[]
+  memories: Memoria[]
+}): SharedState => state
+
+const hasSharedContent = (state: SharedState) => state.films.length > 0
+  || Object.keys(state.diary).length > 0
+  || state.lists.length > 0
+  || state.meta !== 12
+  || state.profile !== null
+  || state.reviews.length > 0
+  || state.favorites.length > 0
+  || state.memories.length > 0
 
 const formatarMinutos = (minutos: number) => {
   const horas = Math.floor(minutos / 60)
@@ -126,6 +158,13 @@ export default function App() {
   const [spinTransition, setSpinTransition] = useState('none')
   const [showForm, setShowForm] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
+  const [authToken, setAuthToken] = useState<string | null>(null)
+  const [syncEnabled, setSyncEnabled] = useState(false)
+  const cloudHasData = useRef(false)
+  const [remoteReady, setRemoteReady] = useState(false)
+  const [cloudStatus, setCloudStatus] = useState<'loading' | 'ready' | 'empty' | 'saving' | 'saved' | 'error'>('loading')
+  const [cloudError, setCloudError] = useState('')
+  const [adminError, setAdminError] = useState('')
   const [showAdminLogin, setShowAdminLogin] = useState(false)
   const [adminPassword, setAdminPassword] = useState('')
   const [editFilm, setEditFilm] = useState<Film | null>(null)
@@ -214,6 +253,108 @@ const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', 
   })
   const [editingPerfil, setEditingPerfil] = useState(false)
   const [perfilForm, setPerfilForm] = useState<Perfil>({ nome:'', apelido:'', idade:'', cidade:'', generoFavorito:'', filmeFavorito:'', citacao:'', bio:'' })
+
+  const currentSharedState = createSharedState({
+    films,
+    diary,
+    lists: listas,
+    meta: metaAnual,
+    profile: perfil,
+    reviews: resenhas,
+    favorites: favoritos,
+    memories: memorias
+  })
+
+  const applySharedState = useCallback((state: SharedState, preserveLocalPrivateMemories = false) => {
+    setFilms(state.films.map(film => ({ ...film, label: film.label || 'Quero assistir', rewatched: film.rewatched ?? 0 })))
+    setDiary(state.diary)
+    setListas(state.lists)
+    setMetaAnual(state.meta)
+    setPerfil(state.profile)
+    setResenhas(state.reviews)
+    setFavoritos(state.favorites.slice(0, 4))
+    setMemorias(currentMemories => preserveLocalPrivateMemories
+      ? [...state.memories, ...currentMemories.filter(memory => memory.privada)]
+      : state.memories)
+  }, [setFilms, setDiary, setListas, setMetaAnual, setPerfil, setResenhas, setFavoritos, setMemorias])
+
+  const saveSharedState = async (token: string, state: SharedState) => {
+    const response = await fetch(`${API_BASE_URL}/api/state`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ state })
+    })
+    if (response.status === 401) throw new Error('AUTH_EXPIRED')
+    if (response.status === 413) throw new Error('PAYLOAD_TOO_LARGE')
+    if (!response.ok) throw new Error('CLOUD_SAVE_FAILED')
+  }
+
+  const entrarAdmin = async () => {
+    setAdminError('')
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: adminPassword })
+      })
+      if (response.status === 401) {
+        setAdminError('Senha incorreta.')
+        return
+      }
+      if (response.status === 429) {
+        setAdminError('Muitas tentativas. Tente novamente mais tarde.')
+        return
+      }
+      if (!response.ok) throw new Error('LOGIN_FAILED')
+
+      const result = await response.json() as { token: string; hasData: boolean; state: SharedState | null }
+      if (!result.token || (result.hasData && !result.state)) throw new Error('INVALID_LOGIN_RESPONSE')
+
+      if (result.state) applySharedState(result.state)
+      setAuthToken(result.token)
+      setIsAdmin(true)
+      cloudHasData.current = result.hasData
+      setSyncEnabled(result.hasData || !hasSharedContent(currentSharedState))
+      setRemoteReady(true)
+      setCloudStatus(result.hasData ? 'ready' : 'empty')
+      setCloudError('')
+      setShowAdminLogin(false)
+      setAdminPassword('')
+    } catch (error) {
+      console.error('Admin login failed:', error)
+      setAdminError('Não foi possível conectar à nuvem. Verifique a API do Render e tente novamente.')
+      setCloudStatus('error')
+    }
+  }
+
+  const enviarDadosLocais = async () => {
+    if (!authToken || !window.confirm('O banco ainda está vazio. Enviar os dados deste dispositivo e torná-los o perfil compartilhado?')) return
+    setCloudStatus('saving')
+    try {
+      await saveSharedState(authToken, currentSharedState)
+      setSyncEnabled(true)
+      cloudHasData.current = true
+      setCloudStatus('saved')
+      setCloudError('')
+    } catch (error) {
+      if (error instanceof Error && error.message === 'AUTH_EXPIRED') {
+        setAuthToken(null)
+        setIsAdmin(false)
+        setSyncEnabled(false)
+        setCloudError('A sessão expirou. Entre novamente para sincronizar.')
+      } else if (error instanceof Error && error.message === 'PAYLOAD_TOO_LARGE') {
+        setCloudError('Os dados e fotos excedem o limite de envio.')
+      } else {
+        setCloudError('Não foi possível salvar na nuvem. Seus dados locais foram mantidos.')
+      }
+      setCloudStatus('error')
+    }
+  }
+
+  const memoriasVisiveis = memorias.filter(memoria => !memoria.privada || isAdmin)
 
   const assistidos = films.filter(f => f.label === 'Assistido')
   const assistindo = films.filter(f => f.label === 'Assistindo' || f.label === 'Reassistindo')
@@ -310,6 +451,72 @@ const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', 
   useEffect(() => {
     localStorage.setItem(storage.memorias, JSON.stringify(memorias))
   }, [memorias])
+  useEffect(() => {
+    let active = true
+    const loadSharedState = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/state`)
+        if (!response.ok) throw new Error('CLOUD_LOAD_FAILED')
+        const result = await response.json() as { hasData: boolean; state: SharedState | null }
+        if (!active) return
+
+        if (result.hasData && result.state) {
+          applySharedState(result.state, true)
+          cloudHasData.current = true
+          setCloudStatus('ready')
+        } else {
+          cloudHasData.current = false
+          setCloudStatus('empty')
+        }
+        setRemoteReady(true)
+      } catch (error) {
+        if (!active) return
+        console.error('Shared data load failed:', error)
+        setCloudError('Não foi possível conectar à nuvem. As alterações ficarão apenas neste dispositivo.')
+        setCloudStatus('error')
+        setRemoteReady(true)
+      }
+    }
+
+    void loadSharedState()
+    return () => { active = false }
+  }, [applySharedState])
+  useEffect(() => {
+    if (!remoteReady || !authToken || !syncEnabled) return
+    const timeout = window.setTimeout(async () => {
+      const state = createSharedState({
+        films,
+        diary,
+        lists: listas,
+        meta: metaAnual,
+        profile: perfil,
+        reviews: resenhas,
+        favorites: favoritos,
+        memories: memorias
+      })
+      if (!cloudHasData.current && !hasSharedContent(state)) return
+      setCloudStatus('saving')
+      try {
+        await saveSharedState(authToken, state)
+        cloudHasData.current = true
+        setCloudStatus('saved')
+        setCloudError('')
+      } catch (error) {
+        if (error instanceof Error && error.message === 'AUTH_EXPIRED') {
+          setAuthToken(null)
+          setIsAdmin(false)
+          setSyncEnabled(false)
+          setCloudError('A sessão expirou. Entre novamente para sincronizar.')
+        } else if (error instanceof Error && error.message === 'PAYLOAD_TOO_LARGE') {
+          setCloudError('Os dados e fotos excedem o limite de envio.')
+        } else {
+          setCloudError('Não foi possível salvar na nuvem. Seus dados locais foram mantidos.')
+        }
+        setCloudStatus('error')
+      }
+    }, 600)
+    return () => window.clearTimeout(timeout)
+  }, [remoteReady, authToken, syncEnabled, films, diary, listas, metaAnual, perfil, resenhas, favoritos, memorias])
   useEffect(() => {
     if (confetti) {
       const t = setTimeout(() => setConfetti(false), 6000)
@@ -718,10 +925,33 @@ ctx.shadowBlur = 0
             {searchQuery.trim() && sortedFilms.slice(0, 6).length === 0 && <div className="sugestao-item" style={{ cursor: 'default', color: '#8a7a64' }}>Nenhum filme encontrado</div>}
           </div>
         </div>
-        <button className="btn admin-btn" onClick={() => isAdmin ? setIsAdmin(false) : setShowAdminLogin(true)}>{isAdmin ? 'Sair do admin' : 'Admin'}</button>
+        <button className="btn admin-btn" onClick={() => {
+          if (isAdmin) {
+            setIsAdmin(false)
+            setAuthToken(null)
+            setSyncEnabled(false)
+            setAdminPassword('')
+          } else {
+            setAdminError('')
+            setShowAdminLogin(true)
+          }
+        }}>{isAdmin ? 'Sair do admin' : 'Admin'}</button>
       </header>
 
       <main className="main">
+        {cloudStatus === 'error' && <p className="cloud-alert" role="status">{cloudError || 'A conexão com a nuvem falhou.'}</p>}
+        {isAdmin && (
+          <div className="cloud-sync-panel" role="status">
+            {syncEnabled ? (
+              <span>{cloudStatus === 'saving' ? 'Salvando na nuvem...' : cloudStatus === 'saved' ? 'Dados salvos na nuvem.' : cloudStatus === 'empty' ? 'O perfil na nuvem está vazio; as próximas alterações serão sincronizadas.' : cloudError || 'Dados conectados à nuvem.'}</span>
+            ) : (
+              <>
+                <span>O banco ainda está vazio. Envie os dados deste dispositivo para iniciar o perfil compartilhado.</span>
+                <button className="btn" onClick={enviarDadosLocais}>Enviar dados para a nuvem</button>
+              </>
+            )}
+          </div>
+        )}
         {(view === 'Início') && (
           <>
             <div className="stats-row">
@@ -1118,11 +1348,12 @@ ctx.shadowBlur = 0
             <h2>Admin</h2>
             <div className="form-grid">
               <label>Senha
-                <input type="password" value={adminPassword} onChange={e => setAdminPassword(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { if (adminPassword === '17011982') { setIsAdmin(true); setShowAdminLogin(false); setAdminPassword('') } else { alert('Senha incorreta') } } }} />
+                <input type="password" value={adminPassword} onChange={e => setAdminPassword(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void entrarAdmin() } }} />
               </label>
             </div>
+            {adminError && <p className="cloud-alert" role="alert">{adminError}</p>}
             <div className="modal-actions">
-              <button className="btn" onClick={() => { if (adminPassword === '17011982') { setIsAdmin(true); setShowAdminLogin(false); setAdminPassword('') } else { alert('Senha incorreta') } }}>Entrar</button>
+              <button className="btn" onClick={() => void entrarAdmin()}>Entrar</button>
             </div>
           </div>
         </div>
@@ -1520,8 +1751,8 @@ ctx.shadowBlur = 0
               Manter privada
             </label>
           </div>
-          {memorias.length === 0 && <p className="muted">Nenhuma memória registrada ainda.</p>}
-          {memorias.map(m => {
+          {memoriasVisiveis.length === 0 && <p className="muted">Nenhuma memória registrada ainda.</p>}
+          {memoriasVisiveis.map(m => {
             const filme = m.filmeId ? films.find(f => f.id === m.filmeId) : null
             return (
               <div key={m.id} className="memoria-card">
