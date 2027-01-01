@@ -144,29 +144,73 @@
 }
 
 .meta-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  background: linear-gradient(160deg, var(--color-surface) 0%, #1a1208 100%);
+  border: 1px solid rgba(201, 162, 74, 0.35);
   border-radius: 12px;
   padding: 1.5rem;
   margin-bottom: 2rem;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.meta-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.meta-header h3 {
+  color: var(--color-gold-light);
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0;
+  flex: 1;
+  min-width: 150px;
+}
+
+.meta-year-select {
+  background: var(--color-surface);
+  color: var(--color-cream);
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.meta-year-select:focus {
+  outline: none;
+  border-color: var(--color-gold);
 }
 
 .meta-progress-wrap {
-  margin: 1rem 0;
+  margin: 1rem 0 0.5rem;
 }
 
 .meta-progress-bar {
-  height: 8px;
+  height: 10px;
   background: var(--color-surface-light);
-  border-radius: 4px;
+  border-radius: 5px;
   overflow: hidden;
+  border: 1px solid var(--color-line);
 }
 
 .meta-progress-fill {
   height: 100%;
-  background: var(--color-gold);
-  border-radius: 4px;
-  transition: width 0.3s;
+  background: linear-gradient(90deg, var(--color-gold), var(--color-gold-light));
+  border-radius: 5px;
+  transition: width 0.35s ease;
+}
+
+.meta-numbers {
+  text-align: center;
+  margin-top: 0.6rem;
+}
+
+.meta-numbers span {
+  color: var(--color-cream);
+  font-size: 0.9rem;
 }
 
 .lendo-agora {
@@ -1421,6 +1465,14 @@
 .lista-form input,
 .modal input,
 .modal select,
+.meta-edit {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 150px;
+}
+
 .meta-edit input {
   width: 100%;
   min-height: 44px;
