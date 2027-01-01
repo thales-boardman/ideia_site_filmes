@@ -104,6 +104,7 @@ export default function App() {
   const [previewPos, setPreviewPos] = useState({ x: 0, y: 0 })
   const [previewVisible, setPreviewVisible] = useState(false)
   const [navAberto, setNavAberto] = useState<string | null>(null)
+  const addModalRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -1087,8 +1088,9 @@ ctx.shadowBlur = 0
       )}
         {showForm && (
         <div className="modal-backdrop" onClick={() => setShowForm(false)}>
-          <div className="modal" onClick={e => e.stopPropagation()}>
+          <div className="modal" ref={addModalRef} onClick={e => e.stopPropagation()}>
             <button className="close" onClick={() => setShowForm(false)}>×</button>
+            <button className="btn-roll" onClick={() => { const el = addModalRef.current; if (el) el.scrollTop = el.scrollTop > 0 ? 0 : el.scrollHeight }} title="Rolar">↓</button>
             <h2>Adicionar filme</h2>
             <div className="add-mode-tabs">
               <button className={addMode === 'search' ? 'active' : ''} onClick={() => setAddMode('search')}>Pesquisar</button>

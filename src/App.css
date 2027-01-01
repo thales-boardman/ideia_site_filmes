@@ -1927,3 +1927,44 @@
 .memoria-form { display: flex; flex-direction: column; gap: 0.8rem; }
 .memoria-form label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; }
 .memoria-form input, .memoria-form select, .memoria-form textarea { padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px solid #3a2a1a; background: #1a1208; color: #f0e6d2; font-size: 1rem; }
+
+
+/* Notas pessoais + botão de rolagem no modal */
+.modal textarea {
+  width: 100%;
+  min-height: 70px;
+  color: var(--color-cream);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 3px;
+  padding: .7rem .85rem;
+  font-size: .85rem;
+  font-family: inherit;
+  resize: vertical;
+  transition: border-color .18s, box-shadow .18s;
+}
+.modal textarea::placeholder { color: var(--color-muted); }
+.modal textarea:focus {
+  outline: none;
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 2px rgba(201, 162, 74, 0.18);
+}
+.btn-roll {
+  position: absolute;
+  right: 1rem;
+  bottom: -1.2rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  color: var(--color-bg);
+  border: none;
+  cursor: pointer;
+  font-size: 1.1rem;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  transition: transform .18s, background .18s;
+  z-index: 5;
+}
+.btn-roll:hover { transform: scale(1.1); background: var(--color-gold-light); }
+.modal { overflow-y: auto; padding-bottom: 2.2rem; }
+
