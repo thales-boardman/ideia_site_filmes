@@ -1729,6 +1729,45 @@
     padding: 0.5rem 0.75rem;
     font-size: 0.75rem;
   }
+  .nav-secao {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    border-right: none;
+  }
+  .nav-titulo-secao {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    font-size: 0.7rem;
+    padding: 0.5rem 0.9rem;
+    white-space: nowrap;
+  }
+  .nav-dropdown {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: auto;
+    z-index: 100;
+    border-radius: 0 0 10px 10px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+  .nav-dropdown button {
+    padding: 0.7rem 1rem;
+    font-size: 0.9rem;
+  }
+  .search-bar {
+    margin: 0.5rem 1rem 0;
+    width: calc(100% - 2rem);
+  }
+  .admin-btn {
+    margin: 0.5rem 1rem 0;
+    width: calc(100% - 2rem);
+  }
+  .hero {
+    padding-bottom: 0.5rem;
+  }
   .stats-row {
     grid-template-columns: repeat(2, 1fr);
   }
