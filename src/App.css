@@ -714,6 +714,21 @@ textarea {
   margin: 0.5rem 0 1rem;
 }
 
+.diario-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.diario-header h2 {
+  margin: 0;
+}
+
+.diario-header select {
+  width: auto;
+}
+
 .diario-total strong {
   font-size: 1.25rem;
 }
@@ -1989,7 +2004,9 @@ textarea {
 .review-conteudo p { margin: 0.5rem 0; }
 .review-conteudo b { font-weight: 700; }
 .review-conteudo i { font-style: italic; }
-.spoiler-tags { background: #4a1f1f; color: #f0d9a8; padding: 0.1rem 0.4rem; border-radius: 4px; font-weight: 600; }
+.spoiler-tags { background: var(--color-wine); color: transparent; padding: 0.1rem 0.3rem; border-radius: 4px; cursor: pointer; transition: color 0.15s; }
+.review-conteudo .spoiler-tags.revealed,
+.editor-texto .spoiler-tags { color: var(--color-cream); }
 .resenha-form { display: flex; flex-direction: column; gap: 0.8rem; }
 .resenha-form label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; }
 .resenha-form input, .resenha-form select { padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px solid #3a2a1a; background: #1a1208; color: #f0e6d2; font-size: 1rem; }

@@ -13,6 +13,7 @@ interface Film {
   label: string
   rewatched: number
   anoAssistido?: number
+  dataAssistido?: string
   streaming?: string
   notasPessoais?: string
 }
@@ -27,6 +28,7 @@ interface FilmForm {
   label: string
   rewatched: string
   anoAssistido?: number
+  dataAssistido?: string
   streaming?: string
   notasPessoais?: string
 }
@@ -82,6 +84,7 @@ const storage = {
   resenhas: 'yasmin-resenhas-filmes',
   favoritos: 'yasmin-favoritos-filmes',
   memorias: 'yasmin-memorias-filmes',
+  diary: 'yasmin-diario-filmes',
 }
 
 const formatarMinutos = (minutos: number) => {
@@ -127,10 +130,17 @@ export default function App() {
   const [adminPassword, setAdminPassword] = useState('')
   const [editFilm, setEditFilm] = useState<Film | null>(null)
   const [editingDetail, setEditingDetail] = useState(false)
-  const [diary, setDiary] = useState<Record<string, { filmes: number; minutos: number }>>({})
+  const [diary, setDiary] = useState<Record<string, { filmes: number; minutos: number }>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(storage.diary) || '{}')
+    } catch {
+      return {}
+    }
+  })
   const [diaryEdit, setDiaryEdit] = useState<string | null>(null)
   const [diaryFilmes, setDiaryFilmes] = useState('0')
   const [diaryMinutos, setDiaryMinutos] = useState('0')
+  const [anoCalendario, setAnoCalendario] = useState(ANO_ATUAL)
   const [listas, setListas] = useState<{ id: string; nome: string; filmes: string[] }[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(storage.listas) || '[]')
@@ -171,6 +181,7 @@ const [listaSearch, setListaSearch] = useState('')
   const [showReviewEditor, setShowReviewEditor] = useState(false)
   const [editingReviewId, setEditingReviewId] = useState<string | null>(null)
   const [reviewForm, setReviewForm] = useState<{ filmeId: string; titulo: string; texto: string; estrelas: number; spoiler: boolean }>({ filmeId: '', titulo: '', texto: '', estrelas: 0, spoiler: false })
+  const reviewEditorRef = useRef<HTMLDivElement>(null)
   const [confetti, setConfetti] = useState(false)
   const confCanvasRef = useRef<HTMLCanvasElement>(null)
   const confAnimRef = useRef<number>(0)
@@ -191,7 +202,7 @@ const [listaSearch, setListaSearch] = useState('')
 const [movieSearch, setMovieSearch] = useState('')
 const [movieResults, setMovieResults] = useState<any[]>([])
 const [searching, setSearching] = useState(false)
-const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', genre:'Drama', rating:'', cover:'', label:'Quero assistir', rewatched:'0', streaming:'', notasPessoais:'' })
+const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', genre:'Drama', rating:'', cover:'', label:'Quero assistir', rewatched:'0', dataAssistido:'', streaming:'', notasPessoais:'' })
   const [searchQuery, setSearchQuery] = useState('')
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [perfil, setPerfil] = useState<Perfil | null>(() => {
@@ -209,7 +220,18 @@ const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', 
   const desejos = films.filter(f => f.label === 'Quero assistir')
   const filmesParaSortear = desejos
 
-  const anos = ANO_ATUAL
+  const diarioComFilmes = films.reduce<Record<string, { filmes: number; minutos: number }>>((registros, film) => {
+    const data = film.dataAssistido
+    if (!data || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return registros
+    const [ano, mes, dia] = data.split('-').map(Number)
+    const dataValidada = new Date(ano, mes - 1, dia)
+    if (dataValidada.getFullYear() !== ano || dataValidada.getMonth() !== mes - 1 || dataValidada.getDate() !== dia) return registros
+    const anterior = registros[data] || { filmes: 0, minutos: 0 }
+    registros[data] = { filmes: anterior.filmes + 1, minutos: anterior.minutos + film.runtime }
+    return registros
+  }, { ...diary })
+
+  const anos = anoCalendario
   const mesesNomes = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
   let diasAssistidos = 0
   let diasNaoAssistidos = 0
@@ -220,7 +242,7 @@ const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', 
     const daysInMonth = new Date(anos, m + 1, 0).getDate()
     for (let d = 1; d <= daysInMonth; d++) {
       const date = `${anos}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
-      const entry = diary[date]
+      const entry = diarioComFilmes[date]
       const n = (entry && typeof entry === 'object' ? entry.filmes : entry) ?? 0
       if (n > 0) {
         diasAssistidos++
@@ -242,9 +264,9 @@ const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', 
     mesMais: mesesNomes[mesFilmes.indexOf(maxMes)],
     mesMenos: mesesNomes[mesFilmes.indexOf(minMes)]
   }
-  const anosDoDiario = [...new Set(Object.keys(diary).map(d => new Date(d).getFullYear()))]
-  const anosDisponiveis = [...new Set([ANO_ATUAL, ...anosDoDiario])].sort((a, b) => b - a)
-  const filmesAno = (ano: number) => Object.entries(diary).reduce((s, [date, v]) => new Date(date).getFullYear() === ano ? s + v.filmes : s, 0)
+  const anosDisponiveis = [...new Set([ANO_ATUAL, ...Object.keys(diarioComFilmes).map(date => Number(date.slice(0, 4)))])].sort((a, b) => b - a)
+  const registrosAno = Object.entries(diarioComFilmes).filter(([date]) => Number(date.slice(0, 4)) === anoCalendario)
+  const filmesAno = (ano: number) => Object.entries(diarioComFilmes).reduce((s, [date, v]) => Number(date.slice(0, 4)) === ano ? s + v.filmes : s, 0)
   const progressoMeta = Math.min((filmesAno(metaYear) / metaAnual) * 100, 100)
   const sortFilms = (list: Film[]) => {
     const arr = [...list]
@@ -270,6 +292,9 @@ const [form, setForm] = useState<FilmForm>({ title:'', director:'', runtime:'', 
   useEffect(() => {
     localStorage.setItem(storage.films, JSON.stringify(films))
   }, [films])
+  useEffect(() => {
+    localStorage.setItem(storage.diary, JSON.stringify(diary))
+  }, [diary])
   useEffect(() => {
     localStorage.setItem(storage.listas, JSON.stringify(listas))
   }, [listas])
@@ -492,12 +517,13 @@ ctx.shadowBlur = 0
       label: form.label,
       color: '#4b4b4b',
       rewatched: Number(form.rewatched) || 0,
-      anoAssistido: form.anoAssistido,
+      anoAssistido: form.dataAssistido ? Number(form.dataAssistido.slice(0, 4)) : form.anoAssistido,
+      dataAssistido: form.dataAssistido || undefined,
       streaming: form.streaming || '',
       notasPessoais: form.notasPessoais || ''
     }])
     setShowForm(false)
-    setForm({ title:'', director:'', runtime:'', genre:'Drama', rating:'', cover:'', label:'Quero assistir', rewatched:'0', anoAssistido: undefined, streaming:'', notasPessoais:'' })
+    setForm({ title:'', director:'', runtime:'', genre:'Drama', rating:'', cover:'', label:'Quero assistir', rewatched:'0', anoAssistido: undefined, dataAssistido:'', streaming:'', notasPessoais:'' })
   }
 
   const adicionarFilmeLista = (listaId: string, filmeId: string) => {
@@ -536,6 +562,27 @@ ctx.shadowBlur = 0
     }
     setReviewForm({ filmeId: '', titulo: '', texto: '', estrelas: 0, spoiler: false })
     setShowReviewEditor(false)
+  }
+
+  const marcarSpoiler = () => {
+    const editor = reviewEditorRef.current
+    const selection = window.getSelection()
+    if (!editor || !selection || selection.rangeCount === 0 || selection.isCollapsed) return
+
+    const range = selection.getRangeAt(0)
+    if (!editor.contains(range.commonAncestorContainer)) return
+
+    const spoiler = document.createElement('span')
+    spoiler.className = 'spoiler-tags'
+    spoiler.title = 'Clique para revelar o spoiler'
+    spoiler.append(range.extractContents())
+    range.insertNode(spoiler)
+
+    const spoilerRange = document.createRange()
+    spoilerRange.selectNodeContents(spoiler)
+    selection.removeAllRanges()
+    selection.addRange(spoilerRange)
+    setReviewForm(prev => ({ ...prev, texto: editor.innerHTML }))
   }
 
   const excluirResenha = (id: string) => {
@@ -890,8 +937,8 @@ ctx.shadowBlur = 0
                     <label>Reassistido (vezes)
                       <input type="number" value={detailFilm.rewatched} onChange={e => setDetailFilm({ ...detailFilm, rewatched: Number(e.target.value) || 0 })} />
                     </label>
-                    <label>Ano assistido
-                      <input type="number" min="1900" max="2100" value={String(detailFilm.anoAssistido ?? '')} onChange={e => setDetailFilm({ ...detailFilm, anoAssistido: e.target.value ? Number(e.target.value) : undefined })} />
+                    <label>Data assistido
+                      <input type="date" value={detailFilm.dataAssistido || ''} onChange={e => setDetailFilm({ ...detailFilm, dataAssistido: e.target.value || undefined, anoAssistido: e.target.value ? Number(e.target.value.slice(0, 4)) : undefined })} />
                     </label>
                     <label>Notas pessoais
                       <textarea value={detailFilm.notasPessoais || ''} onChange={e => setDetailFilm({ ...detailFilm, notasPessoais: e.target.value })} rows={3} />
@@ -912,8 +959,8 @@ ctx.shadowBlur = 0
                         <span className="detalhe-valor">{detailFilm.rewatched} vez{detailFilm.rewatched !== 1 ? 'es' : ''}</span>
                       </div>
                       <div className="detalhe-item">
-                        <span className="detalhe-label">Ano assistido</span>
-                        <span className="detalhe-valor">{detailFilm.anoAssistido || '—'}</span>
+                        <span className="detalhe-label">Data assistido</span>
+                        <span className="detalhe-valor">{detailFilm.dataAssistido ? detailFilm.dataAssistido.split('-').reverse().join('/') : detailFilm.anoAssistido || '—'}</span>
                       </div>
                       <div className="detalhe-item" style={{ gridColumn: '1 / -1' }}>
                         <span className="detalhe-label">Notas pessoais</span>
@@ -962,7 +1009,10 @@ ctx.shadowBlur = 0
                     <div className="resenha-texto">
                       {r.spoiler && <div className="spoiler-aviso">⚠ Contém spoilers</div>}
                       <p className="review">{r.titulo}</p>
-                      <div className="review-conteudo" dangerouslySetInnerHTML={{ __html: r.texto }} />
+                      <div className="review-conteudo" onClick={e => {
+                        const spoiler = (e.target as HTMLElement).closest('.spoiler-tags')
+                        if (spoiler) spoiler.classList.toggle('revealed')
+                      }} dangerouslySetInnerHTML={{ __html: r.texto }} />
                     </div>
                   ) : (
                     <p className="review">Resenha pessoal: em breve.</p>
@@ -1000,18 +1050,9 @@ ctx.shadowBlur = 0
                 <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => document.execCommand('bold')}><b>N</b></button>
                 <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => document.execCommand('italic')}><i>I</i></button>
                 <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => document.execCommand('formatBlock', false, 'p')}>¶</button>
-                <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => {
-                  const sel = window.getSelection()
-                  if (sel && sel.rangeCount > 0) {
-                    const range = sel.getRangeAt(0)
-                    const span = document.createElement('span')
-                    span.className = 'spoiler-tags'
-                    span.textContent = '⚠ Spoiler'
-                    range.surroundContents(span)
-                  }
-                }}>Spoiler</button>
+                <button type="button" title="Selecione o trecho antes de marcar como spoiler" onMouseDown={e => e.preventDefault()} onClick={marcarSpoiler}>Spoiler</button>
               </div>
-              <div className="editor-texto" contentEditable suppressContentEditableWarning spellCheck={false} onBlur={e => setReviewForm({ ...reviewForm, texto: e.currentTarget.innerHTML })} onInput={e => setReviewForm({ ...reviewForm, texto: e.currentTarget.innerHTML })} dangerouslySetInnerHTML={{ __html: editingReviewId ? (resenhas.find(r => r.id === editingReviewId)?.texto || '') : '' }} />
+              <div className="editor-texto" ref={reviewEditorRef} contentEditable suppressContentEditableWarning spellCheck={false} onBlur={e => { const texto = e.currentTarget.innerHTML; setReviewForm(prev => ({ ...prev, texto })) }} onInput={e => { const texto = e.currentTarget.innerHTML; setReviewForm(prev => ({ ...prev, texto })) }} dangerouslySetInnerHTML={{ __html: editingReviewId ? (resenhas.find(r => r.id === editingReviewId)?.texto || '') : '' }} />
               <label>Avaliação
                 <select value={reviewForm.estrelas} onChange={e => setReviewForm({ ...reviewForm, estrelas: Number(e.target.value) })}>
                   <option value="0">Sem nota</option>
@@ -1184,8 +1225,9 @@ ctx.shadowBlur = 0
                 <input placeholder="Pôster (URL)" value={form.cover} onChange={e => setForm({ ...form, cover: e.target.value })} />
                 <label>Reassistido (vezes)</label>
                 <input placeholder="0" type="number" value={form.rewatched} onChange={e => setForm({ ...form, rewatched: e.target.value })} />
-                <label>Ano assistido</label>
-                <input placeholder="2026" type="number" min="1900" max="2100" value={form.anoAssistido ?? ''} onChange={e => setForm({ ...form, anoAssistido: e.target.value ? Number(e.target.value) : undefined })} />
+                <label>Data assistido</label>
+                <input type="date" value={form.dataAssistido || ''} onChange={e => setForm({ ...form, dataAssistido: e.target.value || undefined, anoAssistido: e.target.value ? Number(e.target.value.slice(0, 4)) : undefined })} />
+                <p className="muted">Ao informar a data, o filme aparece automaticamente no calendário Diário.</p>
                 <label>Streaming</label>
                 <input placeholder="ex: Netflix, Amazon Prime" value={form.streaming} onChange={e => setForm({ ...form, streaming: e.target.value })} />
                 <label>Notas pessoais</label>
@@ -1220,8 +1262,8 @@ ctx.shadowBlur = 0
             <input placeholder="Pôster (URL)" value={editFilm.cover} onChange={e => setEditFilm({ ...editFilm, cover: e.target.value })} />
             <label>Reassistido (vezes)</label>
             <input placeholder="0" type="number" value={String(editFilm.rewatched)} onChange={e => setEditFilm({ ...editFilm, rewatched: Number(e.target.value) || 0 })} />
-            <label>Ano assistido</label>
-            <input placeholder="2026" type="number" min="1900" max="2100" value={String(editFilm.anoAssistido ?? '')} onChange={e => setEditFilm({ ...editFilm, anoAssistido: e.target.value ? Number(e.target.value) : undefined })} />
+            <label>Data assistido</label>
+            <input type="date" value={editFilm.dataAssistido || ''} onChange={e => setEditFilm({ ...editFilm, dataAssistido: e.target.value || undefined, anoAssistido: e.target.value ? Number(e.target.value.slice(0, 4)) : undefined })} />
             <label>Streaming</label>
             <input placeholder="ex: Netflix, Amazon Prime" value={editFilm.streaming || ''} onChange={e => setEditFilm({ ...editFilm, streaming: e.target.value })} />
             <label>Notas pessoais</label>
@@ -1404,9 +1446,14 @@ ctx.shadowBlur = 0
 
       {view === 'Diário' && (
         <div className="diario">
-          <h2>Calendário {ANO_ATUAL}</h2>
+          <div className="diario-header">
+            <h2>Calendário {anoCalendario}</h2>
+            <select aria-label="Ano do calendário" value={anoCalendario} onChange={e => setAnoCalendario(Number(e.target.value))}>
+              {anosDisponiveis.map(ano => <option key={ano} value={ano}>{ano}</option>)}
+            </select>
+          </div>
           <p className="muted">Clique em um dia para registrar quantos filmes assistiu.</p>
-          <p className="diario-total">Filmes assistidos em {ANO_ATUAL}: <strong>{Object.values(diary).reduce((s, v) => s + v.filmes, 0)}</strong> · Tempo total: <strong>{formatarMinutos(Object.values(diary).reduce((s, v) => s + v.minutos, 0))}</strong></p>
+          <p className="diario-total">Filmes assistidos em {anoCalendario}: <strong>{registrosAno.reduce((s, [, v]) => s + v.filmes, 0)}</strong> · Tempo total: <strong>{formatarMinutos(registrosAno.reduce((s, [, v]) => s + v.minutos, 0))}</strong></p>
           <div className="diario-stats">
             <div className="stat"><span className="num">{diarioStats.diasAssistidos}</span><span className="lbl">dias assistidos</span></div>
             <div className="stat"><span className="num">{diarioStats.diasNaoAssistidos}</span><span className="lbl">dias não assistidos</span></div>
@@ -1416,8 +1463,8 @@ ctx.shadowBlur = 0
           </div>
           <div className="calendar">
             {Array.from({ length: 12 }).map((_, m) => {
-              const days = new Date(ANO_ATUAL, m + 1, 0).getDate()
-              const first = new Date(ANO_ATUAL, m, 1).getDay()
+              const days = new Date(anoCalendario, m + 1, 0).getDate()
+              const first = new Date(anoCalendario, m, 1).getDay()
               return (
                 <div key={m} className="month">
                   <h3>{['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][m]}</h3>
@@ -1425,8 +1472,8 @@ ctx.shadowBlur = 0
                   <div className="days">
                     {Array.from({ length: first }).map((_, i) => <span key={`e${i}`} className="empty" />)}
                     {Array.from({ length: days }).map((_, i) => {
-                      const date = `${ANO_ATUAL}-${String(m + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`
-                      const entry = diary[date]
+                      const date = `${anoCalendario}-${String(m + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`
+                      const entry = diarioComFilmes[date]
                       const n = entry?.filmes ?? 0
                       const mins = entry?.minutos ?? 0
                       const diaObj = new Date(date)
@@ -1447,7 +1494,7 @@ ctx.shadowBlur = 0
                       }
                       const fmtMin = (t: number) => t >= 60 ? `${Math.floor(t / 60)}h${t % 60 ? ' ' + (t % 60) + 'min' : ''}` : `${t}min`
                       return (
-                        <button key={date} className={classe} title={`${n} filme${n !== 1 ? 's' : ''} • ${fmtMin(mins)}`} onClick={() => { if (isAdmin) { setDiaryEdit(date); setDiaryFilmes(String(n)); setDiaryMinutos(String(mins)) } }}>
+                        <button key={date} className={classe} title={`${n} filme${n !== 1 ? 's' : ''} • ${fmtMin(mins)}`} onClick={() => { if (isAdmin) { setDiaryEdit(date); setDiaryFilmes(String(diary[date]?.filmes || 0)); setDiaryMinutos(String(diary[date]?.minutos || 0)) } }}>
                           <span className="dn">{i + 1}</span>
                           {n ? <span className="pn">{n}</span> : null}
                           {mins > 0 ? <span className="pt">{fmtMin(mins)}</span> : null}
@@ -1647,9 +1694,10 @@ ctx.shadowBlur = 0
           <div className="modal" onClick={e => e.stopPropagation()}>
             <button className="close" onClick={() => setDiaryEdit(null)}>×</button>
             <h2>{diaryEdit}</h2>
-            <label className="perfil-form-label">Filmes assistidos</label>
+            <p className="muted">Filmes com data na ficha são contabilizados automaticamente. Registre aqui valores adicionais.</p>
+            <label className="perfil-form-label">Filmes adicionais</label>
             <input type="number" min="0" value={diaryFilmes} onChange={e => setDiaryFilmes(e.target.value)} />
-            <label className="perfil-form-label">Tempo assistido (minutos)</label>
+            <label className="perfil-form-label">Tempo adicional (minutos)</label>
             <input type="number" min="0" value={diaryMinutos} onChange={e => setDiaryMinutos(e.target.value)} />
             <div className="modal-actions">
               <button className="btn-outline" onClick={() => setDiaryEdit(null)}>Cancelar</button>
